@@ -47,7 +47,7 @@ FAZ.hod = {
     const r = hodCalc(v), name = (v.pr === 'Y' ? 'Y' : 'D') + v.se[0] + r.h;
     return {
       svg: hodSVG(r, v),
-      sch: [hodCoreSVG(v), hodRowsSVG(v)], schCap: ['Zapojení vinutí na jádře: na každém sloupku cívka VN a pod ní NN, tečka = začátek vinutí.', 'Učebnicové schéma: cívky v řádcích po sloupcích, VN vlevo, NN vpravo.'],
+      sch: [hodSimpleSVG(v), hodCoreSVG(v), hodRowsSVG(v)], schCap: ['Jednoduché schéma zapojení (jako na cvičení): šipka v cívce míří k začátku vinutí (tečka) a odpovídá fázoru napětí cívky vpravo; stejná barva = stejný sloupek; tečkovaně propojka A–a pro měření.', 'Zapojení vinutí na jádře: na každém sloupku cívka VN a pod ní NN, tečka = začátek vinutí.', 'Učebnicové schéma: cívky v řádcích po sloupcích, VN vlevo, NN vpravo.'],
       out: [['Skupina spojení', name], ['Hodinový úhel', r.h + ' h = ' + r.h * 30 + '° (NN se zpožďuje)'], ['Převod sdružených napětí', 'U_ab/U_AB ∝ ' + fmt(cabs(csub(r.u[0], r.u[1])) / cabs(csub(r.U[0], r.U[1])), 3) + ' (při stejném počtu závitů cívek)']],
       note: 'Barva = sloupek jádra: cívky na stejném sloupku mají napětí ve fázi (nebo v protifázi při opačném smyslu vinutí). ' + (r.h % 2 ? 'Liché číslo: jedno vinutí je ve hvězdě a druhé v trojúhelníku (nebo z), posun o 30° nelze dosáhnout jen přeznačením svorek.' : 'Sudé číslo: obě vinutí stejného typu, nebo kombinace s lomenou hvězdou.') + ' Přeznačení svorek mění úhel o 4 h, opačný smysl vinutí o 6 h.'
     };
