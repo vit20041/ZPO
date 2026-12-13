@@ -37,8 +37,9 @@ const FAZ = {
   tr: {
     n: 'Transformátor',
     p: [['I', 'Zatížení I/I_N', 0, 1.5, 0.05, 1, ''], ['cf', 'Účiník zátěže cos φ₂', 0, 1, 0.01, 0.8, ''], ['ch', 'Charakter zátěže', 'sel', [['1', 'induktivní'], ['-1', 'kapacitní']], 0, '1', ''],
-      ['uk', 'Napětí nakrátko u_k', 2, 20, 0.5, 6, '%'], ['ck', 'cos φ_k', 0.05, 0.95, 0.05, 0.3, ''], ['i0', 'Proud naprázdno i_0', 0, 10, 0.5, 0, '%'], ['zm', 'Zvětšení úbytků v obrázku', 1, 10, 1, 5, '×']],
+      ['uk', 'Napětí nakrátko u_k', 2, 20, 0.5, 6, '%'], ['ck', 'cos φ_k', 0.05, 0.95, 0.05, 0.3, ''], ['i0', 'Proud naprázdno i_0', 0, 10, 0.5, 0, '%'], ['zm', 'Zvětšení úbytků v obrázku', 1, 10, 1, 5, '×'], ['sch', 'Náhradní schéma', 'sel', [['s', 'zjednodušené (Z_k)'], ['t', 'úplné T-schéma']], 0, 's', '']],
     calc(v) {
+      if (v.sch === 't') return trCalcT(v);
       const phi = Math.acos(v.cf) * (+v.ch), U2 = Cx(1, 0), I2 = cpol(v.I, -phi), pk = Math.acos(v.ck), uk = v.uk / 100;
       const Rk = uk * v.ck, Xk = uk * Math.sin(pk), RI = csc(I2, Rk), XI = cmul(Cx(0, Xk), I2), U1 = cadd(cadd(U2, RI), XI);
       const I0 = cpol(v.i0 / 100 * cabs(U1), carg(U1) - 80 * DEG), I1 = cadd(I2, I0);
@@ -50,6 +51,7 @@ const FAZ = {
       const arcs = [{ r: 60, a0: 0, a1: -phi, t: 'φ₂' }];
       return {
         svg: phasorSVG(V, [], arcs, 'Fázorový diagram transformátoru'),
+        sch: schTR({ mode: 's', hl: fazHL(v, { I: 'Z', cf: 'Z', ch: 'Z', uk: 'Rk', ck: 'Rk', i0: 'X0' }), Rk, Xk, i0: v.i0, cf: v.cf, cap: v.ch === '-1', U1: cabs(U1), I1: cabs(I1), I2: cabs(I2) }),
         out: [['Úbytek napětí Δu (přesně)', fmt(du, 2) + ' %'], ['Δu ≈ I(u_R cos φ₂ + u_X sin φ₂)', fmt(duA, 2) + ' %'], ['u_R, u_X', fmt(Rk * 100, 2) + ' %, ' + fmt(Xk * 100, 2) + ' %'], ['Činný / jalový výkon zátěže', fmt(v.I * v.cf, 2) + ' / ' + fmt(v.I * Math.sin(phi), 2) + ' p.j.']],
         note: du < -0.05 ? 'Při kapacitní zátěži napětí na sekundáru stoupne (Δu < 0): kapacitní proud na rozptylové reaktanci zvětšuje napětí.' : Math.abs(phi - pk) < 0.06 && v.ch === '1' ? 'Teď je φ₂ ≈ φ_k: úbytek je největší a rovná se u_k (při I = I_N).' : 'Napětí U₁ je dané sítí; o úbytek na impedanci nakrátko je výstupní napětí menší. Zkuste cos φ₂ = cos φ_k nebo kapacitní zátěž.'
       };
@@ -71,6 +73,7 @@ const FAZ = {
       const reg = v.s < 0 ? 'generátor (nad synchronní rychlostí): činný výkon teče do sítě, proud je posunutý o víc než 90°' : v.s > 1 ? 'brzda (rotor se točí proti poli)' : v.s > 0.25 ? 'oblast velkých skluzů: velký proud, malý účiník, moment za zvratem' : 'motor v pracovní oblasti';
       return {
         svg: phasorSVG(V, [], [{ r: 70, a0: 0, a1: carg(I1), t: 'φ₁' }], 'Fázorový diagram asynchronního motoru'),
+        sch: schAM({ hl: fazHL(v, { s: 'Rm', R2: 'R2', Lh: 'Xh', U: 'U' }, { R2: ['R2', 'Rm'] }), R1: P.R1, X1: w1 * P.L1s / 1e3, Xh: w1 * v.Lh / 1e3, X2: w1 * P.L2s / 1e3, R2: v.R2, Rm: v.R2 * (1 - s) / s, U: v.U, Ui: cabs(Ui), I1: cabs(I1), Im: cabs(Im), I2: cabs(I2), Pm: 3 * cabs(I2) ** 2 * v.R2 * (1 - s) / s }),
         out: [['Režim', reg.split(' (')[0].split(':')[0]], ['Otáčky n', fmt(60 * P.fN / P.pp * (1 - v.s), 0) + ' ot/min'], ['Proud I₁, I₂′, I_μ', fmt(cabs(I1), 1) + ' / ' + fmt(cabs(I2), 1) + ' / ' + fmt(cabs(Im), 1) + ' A'], ['Účiník cos φ₁', fmt(cosf, 3)], ['Moment M', fmt(M, 1) + ' N·m'], ['Příkon P₁, mech. výkon', fmt(P1 / 1e3, 2) + ' / ' + fmt(Pm / 1e3, 2) + ' kW'], ['Účinnost (bez ztrát v železe a mech.)', v.s > 0 && v.s < 1 ? fmt(Pm / P1 * 100, 1) + ' %' : '–']],
         note: 'Režim: ' + reg + '. Proudy jsou v obrázku ve vlastním měřítku (I₁ = I_μ + I₂′, rotorový proud orientovaný jako u zátěže, stejně jako ve skriptech ZPO).'
       };
@@ -96,6 +99,7 @@ const FAZ = {
       const ex = Q > 0.005 ? 'přebuzený: dodává jalový výkon (chová se jako kondenzátor)' : Q < -0.005 ? 'podbuzený: odebírá jalový výkon (chová se jako tlumivka)' : 'buzení právě na cos φ = 1';
       return {
         svg: phasorSVG(V, axes, [{ r: 64, a0: 0, a1: d, t: 'β' }, { r: 44, a0: 0, a1: carg(I), t: 'φ', c: 'sm' }], 'Fázorový diagram synchronního stroje'),
+        sch: schSM({ hl: fazHL(v, { E: 'E', d: 'd', Xd: 'Xd', Xq: 'Xd' }), E: v.E, Xd: v.Xd, Xq, round, I: cabs(I), phi: -carg(I) / DEG, d: v.d }),
         out: [['Režim', mode], ['Buzení', ex.split(':')[0]], ['P = U U_i sin β / X_d' + (round ? '' : ' + reluktanční'), fmt(Pp, 3) + ' p.j.'], ['Jalový výkon Q', fmt(Q, 3) + ' p.j.'], ['Proud |I|, cos φ', fmt(cabs(I), 3) + ' p.j., ' + fmt(Math.abs(Math.cos(carg(I))), 3)], ['Největší výkon (statická mez)', fmt(Pmax, 2) + ' p.j.'], ['I_d, I_q', fmt(Id, 3) + ', ' + fmt(Iq, 3) + ' p.j.']],
         note: (Math.abs(v.d) > 85 ? 'Blízko 90° je stroj na mezi statické stability. ' : '') + 'Stroj je ' + ex + '. Generátorová konvence: U_i = U + jX_d I (u vyniklých pólů rozklad na osy d a q); záporný úhel β znamená motor.'
       };
@@ -114,7 +118,7 @@ function renderFaz(el) {
   const F = FAZ[fazK], v = fazV[fazK];
   el.innerHTML = `<div class="wrap"><h2>Fázorové diagramy</h2><p class="lead">Posuvníky mění proměnné a diagram se hned překreslí. Černě napětí, červeně proudy, modře úbytky napětí.</p>
 <div class="cbar"><span class="seg" role="group" aria-label="Stroj">${Object.entries(FAZ).map(([k, f]) => `<button type="button" data-fzk="${k}" aria-pressed="${k === fazK}">${f.n}</button>`).join('')}</span></div>
-<div class="fzgrid"><figure class="sch fz" id="fz-svg"></figure><div class="fzctl"><div class="fzrows">${F.p.map(p => fazRow(p, v)).join('')}</div><table class="fzout" id="fz-out"></table><p class="note" id="fz-note"></p></div></div>
+<div class="fzgrid"><div><figure class="sch fz" id="fz-svg"></figure><div id="fz-sch"></div></div><div class="fzctl"><div class="fzrows">${F.p.map(p => fazRow(p, v)).join('')}</div><table class="fzout" id="fz-out"></table><p class="note" id="fz-note"></p></div></div>
 <h3>Jak diagram číst</h3><p>${sub(F.txt)}</p></div>`;
   fazDraw();
 }
@@ -122,14 +126,40 @@ function fazDraw() {
   const F = FAZ[fazK], v = {}; for (const p of F.p) v[p[0]] = p[2] === 'sel' ? fazV[fazK][p[0]] : +fazV[fazK][p[0]];
   const r = F.calc(v);
   $('#fz-svg').innerHTML = figSub(r.svg);
+  const sc = r.sch ? (Array.isArray(r.sch) ? r.sch : [r.sch]) : [], cap = r.schCap || [fazK === 'hod' ? '' : 'Náhradní schéma (modře právě měněný prvek)'];
+  $('#fz-sch').innerHTML = sc.map((x, i) => `<figure class="sch fz fzs">${figSub(x)}<figcaption>${cap[i] || ''}</figcaption></figure>`).join('');
   $('#fz-out').innerHTML = r.out.map(([a, b]) => `<tr><td>${sub(a)}</td><td>${b}</td></tr>`).join('');
   $('#fz-note').innerHTML = sub(r.note);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-fzk]'); if (b) { fazK = b.dataset.fzk; renderFaz($('#cards')); } });
+let fazLast = '';
+function fazHL(v, map, multi) { const k = fazLast, o = {}; if (!k) return o; if (multi && multi[k]) multi[k].forEach(x => o[x] = 1); else if (map[k]) o[map[k]] = 1; return o; }
 document.addEventListener('input', e => {
   const id = e.target.dataset && e.target.dataset.fz; if (!id || tab !== 'faz') return;
+  fazLast = id;
   const p = FAZ[fazK].p.find(x => x[0] === id); fazV[fazK][id] = p[2] === 'sel' ? e.target.value : +e.target.value;
   const o = document.getElementById('fzv-' + id); if (o) o.textContent = fmt(+e.target.value, p[4] < 0.01 ? 3 : p[4] < 0.1 ? 2 : p[4] < 1 ? 1 : 0) + ' ' + p[6];
   fazDraw();
 });
 document.addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.fz; if (id && e.target.tagName === 'SELECT') { fazV[fazK][id] = e.target.value; fazDraw(); } });
+
+/* transformátor s úplným T-schématem: R₁ = R₂′ = R_k/2, X₁σ = X₂σ′ = X_k/2, příčná větev z i₀ (cos φ₀ ≈ 0,17) */
+function trCalcT(v) {
+  const phi = Math.acos(v.cf) * (+v.ch), U2 = Cx(1, 0), I2 = cpol(v.I, -phi), pk = Math.acos(v.ck), uk = v.uk / 100;
+  const Rk = uk * v.ck, Xk = uk * Math.sin(pk), R1 = Rk / 2, X1 = Xk / 2, z = v.zm;
+  const d2R = csc(I2, R1), d2X = cmul(Cx(0, X1), I2), Ui = cadd(cadd(U2, d2R), d2X);
+  const i0 = v.i0 / 100, I0 = i0 > 0 ? cpol(i0 * cabs(Ui), carg(Ui) - 80 * DEG) : Cx(0, 0), I1 = cadd(I2, I0);
+  const d1R = csc(I1, R1), d1X = cmul(Cx(0, X1), I1), U1 = cadd(cadd(Ui, d1R), d1X);
+  const A = cadd(U2, csc(d2R, z)), Uiz = cadd(A, csc(d2X, z)), B = cadd(Uiz, csc(d1R, z)), U1z = cadd(B, csc(d1X, z));
+  const V = [{ a: Cx(0, 0), b: U2, t: 'U₂′', side: -1 }, { a: U2, b: A, c: 'kbl', t: 'R₂′I₂′', tc: 'sm', side: -1, at: 0.5 }, { a: A, b: Uiz, c: 'kbl', t: 'jX₂σ′I₂′', tc: 'sm', at: 0.5 },
+    { a: Uiz, b: B, c: 'kbl', t: 'R₁I₁', tc: 'sm', side: -1, at: 0.5 }, { a: B, b: U1z, c: 'kbl', t: 'jX₁σI₁', tc: 'sm', at: 0.5 }, { a: Cx(0, 0), b: Uiz, c: 'k', w: 1, t: 'U_i', tc: 'sm', at: 0.55, side: 1 }, { a: Cx(0, 0), b: U1z, t: 'U₁' },
+    { a: Cx(0, 0), b: csc(I2, 0.6), c: 'kr', t: 'I₂′' }];
+  if (i0 > 0) V.push({ a: Cx(0, 0), b: csc(I0, 0.6 * 4), c: 'kor', t: 'I₀ (4×)', tc: 'sm' }, { a: Cx(0, 0), b: csc(I1, 0.6), c: 'kr', w: 1, t: 'I₁', side: -1 });
+  const du = (cabs(U1) - 1) / cabs(U1) * 100, Z0 = i0 > 0 ? 1 / i0 : 0;
+  return {
+    svg: phasorSVG(V, [], [{ r: 60, a0: 0, a1: -phi, t: 'φ₂' }], 'Fázorový diagram transformátoru podle T-schématu'),
+    sch: schTR({ mode: 't', hl: fazHL(v, { I: 'Z', cf: 'Z', ch: 'Z', uk: 'Rk', ck: 'Rk', i0: 'X0' }), R1, X1, R2: R1, X2: X1, i0: v.i0, RFe: Z0 / Math.cos(80 * DEG), Xm: Z0 / Math.sin(80 * DEG), cf: v.cf, cap: v.ch === '-1', U1: cabs(U1), Ui: cabs(Ui), I1: cabs(I1), I0: cabs(I0), I2: cabs(I2) }),
+    out: [['Úbytek napětí Δu', fmt(du, 2) + ' %'], ['U_i (napětí na příčné větvi)', fmt(cabs(Ui), 4) + ' p.j.'], ['R₁ = R₂′, X₁σ = X₂σ′', fmt(R1, 4) + ', ' + fmt(X1, 4) + ' p.j.'], ['I₁ / I₂′', fmt(cabs(I1), 3) + ' / ' + fmt(cabs(I2), 3) + ' p.j.']],
+    note: 'Úplné T-schéma: magnetizační proud teče jen primárním vinutím, takže úbytek na R₁, X₁σ počítá s I₁ = I₂′ + I₀. Proti zjednodušenému schématu se výsledek liší jen nepatrně, protože I₀ je malý (proto se příčná větev smí posunout na svorky).'
+  };
+}
