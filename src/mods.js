@@ -679,4 +679,5 @@ MODS.faz = { label: 'Fázorové diagramy', chap: 'interaktivně', ch: [] };
 MODS.pole = { label: 'Točivé pole', chap: 'interaktivně', ch: [] };
 MODS.trf = { label: 'Transformace a řízení', chap: 'Laplace, Z, dq', ch: [] };
 MODS.zk = { label: 'Zkoušení', chap: 'všetečné otázky', ch: [] };
-const TAB_ORDER = ['uvod', 'vzt', 'mech', 'tep', 'reg', 'dc', 'ser', 'am', 'sm', 'spec', 'lab', 'pole', 'faz', 'trf', 'opak', 'zk', 'stroje'];
+MODS.trn = { label: 'Trenažér zkoušky', chap: 'ústní s doplňujícími', ch: [] };
+const TAB_ORDER = ['uvod', 'vzt', 'mech', 'tep', 'reg', 'dc', 'ser', 'am', 'sm', 'spec', 'lab', 'pole', 'faz', 'trf', 'opak', 'zk', 'trn', 'stroje'];
