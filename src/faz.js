@@ -37,9 +37,9 @@ const FAZ = {
   tr: {
     n: 'Transformátor',
     p: [['I', 'Zatížení I/I_N', 0, 1.5, 0.05, 1, ''], ['cf', 'Účiník zátěže cos φ₂', 0, 1, 0.01, 0.8, ''], ['ch', 'Charakter zátěže', 'sel', [['1', 'induktivní'], ['-1', 'kapacitní']], 0, '1', ''],
-      ['uk', 'Napětí nakrátko u_k', 2, 20, 0.5, 6, '%'], ['ck', 'cos φ_k', 0.05, 0.95, 0.05, 0.3, ''], ['i0', 'Proud naprázdno i_0', 0, 10, 0.5, 0, '%'], ['zm', 'Zvětšení úbytků v obrázku', 1, 10, 1, 5, '×'], ['sch', 'Náhradní schéma', 'sel', [['s', 'zjednodušené (Z_k)'], ['t', 'úplné T-schéma']], 0, 's', '']],
+      ['uk', 'Napětí nakrátko u_k', 2, 20, 0.5, 6, '%'], ['ck', 'cos φ_k', 0.05, 0.95, 0.05, 0.3, ''], ['i0', 'Proud naprázdno i_0', 0, 10, 0.5, 5, '%'], ['zm', 'Zvětšení úbytků v obrázku', 1, 10, 1, 5, '×'], ['sch', 'Náhradní schéma', 'sel', [['s', 'zjednodušené (Z_k, příčná větev na svorkách)'], ['t', 'podrobné T-schéma (R₁, X₁σ, R_Fe ∥ X_μ, X₂σ′, R₂′)'], ['p', 'T-schéma s ideálním transformátorem p (před přepočtem)']], 0, 's', ''], ['p', 'Převod p = N₁/N₂ (schéma s ideálním transf.)', 1, 30, 0.5, 10, '']],
     calc(v) {
-      if (v.sch === 't') return trCalcT(v);
+      if (v.sch === 't' || v.sch === 'p') return trCalcT(v);
       const phi = Math.acos(v.cf) * (+v.ch), U2 = Cx(1, 0), I2 = cpol(v.I, -phi), pk = Math.acos(v.ck), uk = v.uk / 100;
       const Rk = uk * v.ck, Xk = uk * Math.sin(pk), RI = csc(I2, Rk), XI = cmul(Cx(0, Xk), I2), U1 = cadd(cadd(U2, RI), XI);
       const I0 = cpol(v.i0 / 100 * cabs(U1), carg(U1) - 80 * DEG), I1 = cadd(I2, I0);
@@ -154,12 +154,13 @@ function trCalcT(v) {
   const V = [{ a: Cx(0, 0), b: U2, t: 'U₂′', side: -1 }, { a: U2, b: A, c: 'kbl', t: 'R₂′I₂′', tc: 'sm', side: -1, at: 0.5 }, { a: A, b: Uiz, c: 'kbl', t: 'jX₂σ′I₂′', tc: 'sm', at: 0.5 },
     { a: Uiz, b: B, c: 'kbl', t: 'R₁I₁', tc: 'sm', side: -1, at: 0.5 }, { a: B, b: U1z, c: 'kbl', t: 'jX₁σI₁', tc: 'sm', at: 0.5 }, { a: Cx(0, 0), b: Uiz, c: 'k', w: 1, t: 'U_i', tc: 'sm', at: 0.55, side: 1 }, { a: Cx(0, 0), b: U1z, t: 'U₁' },
     { a: Cx(0, 0), b: csc(I2, 0.6), c: 'kr', t: 'I₂′' }];
-  if (i0 > 0) V.push({ a: Cx(0, 0), b: csc(I0, 0.6 * 4), c: 'kor', t: 'I₀ (4×)', tc: 'sm' }, { a: Cx(0, 0), b: csc(I1, 0.6), c: 'kr', w: 1, t: 'I₁', side: -1 });
+  const IFe = cpol(cabs(I0) * Math.cos(80 * DEG), carg(Ui)), Im = csub(I0, IFe);
+  if (i0 > 0) V.push({ a: Cx(0, 0), b: csc(IFe, 0.6 * 4), c: 'kor', w: 1, t: 'I_Fe', tc: 'sm', side: 1 }, { a: csc(IFe, 0.6 * 4), b: csc(I0, 0.6 * 4), c: 'kor', w: 1, t: 'I_μ', tc: 'sm', side: 1 }, { a: Cx(0, 0), b: csc(I0, 0.6 * 4), c: 'kor', t: 'I₀ (4×)', tc: 'sm', side: -1 }, { a: Cx(0, 0), b: csc(I1, 0.6), c: 'kr', w: 1, t: 'I₁', side: -1 });
   const du = (cabs(U1) - 1) / cabs(U1) * 100, Z0 = i0 > 0 ? 1 / i0 : 0;
   return {
     svg: phasorSVG(V, [], [{ r: 60, a0: 0, a1: -phi, t: 'φ₂' }], 'Fázorový diagram transformátoru podle T-schématu'),
-    sch: schTR({ mode: 't', hl: fazHL(v, { I: 'Z', cf: 'Z', ch: 'Z', uk: 'Rk', ck: 'Rk', i0: 'X0' }), R1, X1, R2: R1, X2: X1, i0: v.i0, RFe: Z0 / Math.cos(80 * DEG), Xm: Z0 / Math.sin(80 * DEG), cf: v.cf, cap: v.ch === '-1', U1: cabs(U1), Ui: cabs(Ui), I1: cabs(I1), I0: cabs(I0), I2: cabs(I2) }),
-    out: [['Úbytek napětí Δu', fmt(du, 2) + ' %'], ['U_i (napětí na příčné větvi)', fmt(cabs(Ui), 4) + ' p.j.'], ['R₁ = R₂′, X₁σ = X₂σ′', fmt(R1, 4) + ', ' + fmt(X1, 4) + ' p.j.'], ['I₁ / I₂′', fmt(cabs(I1), 3) + ' / ' + fmt(cabs(I2), 3) + ' p.j.']],
+    sch: schTR({ mode: v.sch, p: v.p, IFe: cabs(IFe), Im: cabs(Im), hl: fazHL(v, { I: 'Z', cf: 'Z', ch: 'Z', uk: 'Rk', ck: 'Rk', i0: 'X0', p: 'p' }), R1, X1, R2: R1, X2: X1, i0: v.i0, RFe: Z0 / Math.cos(80 * DEG), Xm: Z0 / Math.sin(80 * DEG), cf: v.cf, cap: v.ch === '-1', U1: cabs(U1), Ui: cabs(Ui), I1: cabs(I1), I0: cabs(I0), I2: cabs(I2) }),
+    out: [['Úbytek napětí Δu', fmt(du, 2) + ' %'], ['U_i (napětí na příčné větvi)', fmt(cabs(Ui), 4) + ' p.j.'], ['R₁ = R₂′, X₁σ = X₂σ′', fmt(R1, 4) + ', ' + fmt(X1, 4) + ' p.j.'], ['I₁ / I₂′', fmt(cabs(I1), 3) + ' / ' + fmt(cabs(I2), 3) + ' p.j.'], ['I_Fe / I_μ (složky I₀)', fmt(cabs(IFe), 4) + ' / ' + fmt(cabs(Im), 4) + ' p.j.']],
     note: 'Úplné T-schéma: magnetizační proud teče jen primárním vinutím, takže úbytek na R₁, X₁σ počítá s I₁ = I₂′ + I₀. Proti zjednodušenému schématu se výsledek liší jen nepatrně, protože I₀ je malý (proto se příčná větev smí posunout na svorky).'
   };
 }

@@ -58,27 +58,39 @@ function schTR(o) {
   const hl = o.hl, H = k => (hl[k] ? 1 : 0), yT = 58, yB = 250;
   let g = '';
   const load = x => EC.w([x - 40, yT], [x, yT], [x, 104]) + `<rect x="${x - 14}" y="104" width="28" height="72" style="fill:var(--soft);${EC.st(H('Z'))}"/><text x="${x}" y="146" text-anchor="middle" class="b" style="${H('Z') ? 'fill:var(--blu)' : ''}">Z</text>` + EC.lab(x, 202, 'zátěž', 'cos φ₂ = ' + fmt(o.cf, 2) + (o.cap ? ' kap.' : ' ind.'), H('Z')) + EC.w([x, 176], [x, 186]) + EC.w([x, 230], [x, yB], [x - 40, yB]);
-  if (o.mode === 't') {
-    g += EC.w([40, yT], [88, yT]) + EC.R(110, yT, 0, 'R_1', ecV(o.R1, 4, 'p.j.'), H('Rk')) + EC.w([132, yT], [152, yT]) + EC.L(176, yT, 0, 'X_1σ', ecV(o.X1, 4, 'p.j.'), H('Rk')) + EC.w([200, yT], [356, yT]);
-    if (o.i0 > 0) {
-      g += EC.N(250, yT) + EC.N(320, yT) + EC.w([250, yT], [250, 128]) + EC.R(250, 150, 1, 'R_Fe', ecV(o.RFe, 0, 'p.j.'), H('X0'), -1) + EC.w([250, 172], [250, yB]);
-      g += EC.w([320, yT], [320, 126]) + EC.L(320, 150, 1, 'X_μ', ecV(o.Xm, 1, 'p.j.'), H('X0')) + EC.w([320, 174], [320, yB]) + EC.N(250, yB) + EC.N(320, yB);
-      g += EC.I(250, 86, 'd', 'I_0', ecV(o.I0, 3, 'p.j.'));
-      g += `<text x="285" y="134" text-anchor="middle" class="b">U_i</text><line x1="285" y1="142" x2="285" y2="212" style="stroke:var(--ink);stroke-width:1.3" marker-end="url(#ecaK)"/><text x="285" y="230" text-anchor="middle" class="sm">${ecV(o.Ui, 3, 'p.j.')}</text>`;
-    } else g += EC.U(285, yT + 26, 285, yB - 26, 'U_i', ecV(o.Ui, 3, 'p.j.'), 0, 'end', -8);
-    g += EC.L(380, yT, 0, 'X_2σ′', ecV(o.X2, 4, 'p.j.'), H('Rk')) + EC.w([404, yT], [420, yT]) + EC.R(442, yT, 0, 'R_2′', ecV(o.R2, 4, 'p.j.'), H('Rk')) + EC.w([464, yT], [520, yT]);
-    g += EC.T(520, yT) + EC.T(520, yB) + load(580) + EC.w([520, yB], [40, yB]);
+  const pm = o.mode === 'p', xr = pm ? 566 : 520;
+  if (o.mode !== 's') {
+    g += EC.w([40, yT], [88, yT]) + EC.R(110, yT, 0, 'R_1', ecV(o.R1, 4, 'p.j.'), H('Rk')) + EC.w([132, yT], [152, yT]) + EC.L(176, yT, 0, 'X_1σ', ecV(o.X1, 4, 'p.j.'), H('Rk')) + EC.w([200, yT], [pm ? 380 : 356, yT]);
+    const z0 = !(o.i0 > 0), vF = z0 ? '∞' : ecV(o.RFe, 0, 'p.j.'), vM = z0 ? '∞' : ecV(o.Xm, 1, 'p.j.');
+    g += EC.N(250, yT) + EC.N(320, yT) + EC.w([250, yT], [250, 128]) + EC.R(250, 150, 1, 'R_Fe', vF, H('X0'), -1) + EC.w([250, 172], [250, yB]);
+    g += EC.w([320, yT], [320, 126]) + EC.L(320, 150, 1, 'X_μ', vM, H('X0')) + EC.w([320, 174], [320, yB]) + EC.N(250, yB) + EC.N(320, yB);
+    g += EC.I(226, yT, 'r', 'I_0', z0 ? '0' : ecV(o.I0, 3, 'p.j.'));
+    const iv = (x, t, val, left) => `<line x1="${x}" y1="84" x2="${x}" y2="102" style="stroke:var(--red);stroke-width:2.4" marker-end="url(#ecaR)"/><text x="${left ? x - 9 : x + 9}" y="92" text-anchor="${left ? 'end' : 'start'}" class="b" style="fill:var(--red)">${t}</text><text x="${left ? x - 9 : x + 9}" y="107" text-anchor="${left ? 'end' : 'start'}" class="sm" style="fill:var(--red)">${val}</text>`;
+    g += iv(250, 'I_Fe', z0 ? '0' : ecV(o.IFe, 4, ''), 1) + iv(320, 'I_μ', z0 ? '0' : ecV(o.Im, 4, ''), 0);
+    g += `<text x="285" y="150" text-anchor="middle" class="b">U_i</text><line x1="285" y1="158" x2="285" y2="214" style="stroke:var(--ink);stroke-width:1.3" marker-end="url(#ecaK)"/><text x="285" y="232" text-anchor="middle" class="sm">${ecV(o.Ui, 3, '')}</text>`;
+    if (pm) {
+      const r = 45 / 4; let c1 = 'M380 105', c2 = 'M416 105';
+      for (let i = 0; i < 4; i++) { c1 += `a${r / 2} ${r / 2} 0 0 1 0 ${r}`; c2 += `a${r / 2} ${r / 2} 0 0 0 0 ${r}`; }
+      g += EC.w([380, yT], [380, 105]) + EC.w([380, 150], [380, yB]) + EC.w([416, yT], [416, 105]) + EC.w([416, 150], [416, yB]);
+      g += `<path d="${c1}" style="fill:none;stroke:var(--ink);stroke-width:2"/><path d="${c2}" style="fill:none;stroke:var(--ink);stroke-width:2"/><line x1="394" y1="100" x2="394" y2="155" style="stroke:var(--ink);stroke-width:1.6"/><line x1="402" y1="100" x2="402" y2="155" style="stroke:var(--ink);stroke-width:1.6"/>`;
+      g += `<circle cx="373" cy="108" r="2.8" style="fill:var(--ink)"/><circle cx="423" cy="108" r="2.8" style="fill:var(--ink)"/><text x="398" y="86" text-anchor="middle" class="b"${H('p') ? ' style="fill:var(--blu)"' : ''}>p : 1</text><text x="426" y="204" class="sm">ideální transf.</text><text x="426" y="218" class="sm"${H('p') ? ' style="fill:var(--blu)"' : ''}>p = ${fmt(o.p, 1)}</text>`;
+      g += EC.L(458, yT, 0, 'X_2σ', ecV(o.X2 / o.p / o.p, 6, ''), H('Rk') || H('p')) + EC.w([416, yT], [434, yT]) + EC.w([482, yT], [490, yT]) + EC.R(512, yT, 0, 'R_2', ecV(o.R2 / o.p / o.p, 6, ''), H('Rk') || H('p')) + EC.w([534, yT], [xr, yT]);
+      g += EC.T(xr, yT) + EC.T(xr, yB) + load(616) + EC.w([380, yB], [40, yB]) + EC.w([xr, yB], [416, yB]);
+    } else {
+      g += EC.L(380, yT, 0, 'X_2σ′', ecV(o.X2, 4, 'p.j.'), H('Rk')) + EC.w([404, yT], [420, yT]) + EC.R(442, yT, 0, 'R_2′', ecV(o.R2, 4, 'p.j.'), H('Rk')) + EC.w([464, yT], [520, yT]);
+      g += EC.T(520, yT) + EC.T(520, yB) + load(580) + EC.w([520, yB], [40, yB]);
+    }
   } else {
     g += EC.w([40, yT], [130, yT]);
-    if (o.i0 > 0) g += EC.N(96, yT) + EC.w([96, yT], [96, 126]) + EC.L(96, 150, 1, 'Z_0', 'i₀ = ' + fmt(o.i0, 1) + ' %', H('X0')) + EC.w([96, 174], [96, yB]) + EC.N(96, yB) + EC.I(96, yT + 26, 'd', 'I_0', null);
+    g += EC.N(96, yT) + EC.w([96, yT], [96, 126]) + EC.L(96, 150, 1, 'Z_0', o.i0 > 0 ? 'i₀ = ' + fmt(o.i0, 1) + ' %' : 'i₀ = 0 → ∞', H('X0')) + EC.w([96, 174], [96, yB]) + EC.N(96, yB) + EC.I(96, yT + 26, 'd', 'I_0', null);
     g += EC.R(160, yT, 0, 'R_k', ecV(o.Rk, 4, 'p.j.'), H('Rk')) + EC.w([182, yT], [226, yT]) + EC.L(250, yT, 0, 'X_k', ecV(o.Xk, 4, 'p.j.'), H('Rk')) + EC.w([274, yT], [520, yT]);
     g += EC.T(520, yT) + EC.T(520, yB) + load(580) + EC.w([520, yB], [40, yB]);
   }
   g += EC.T(40, yT) + EC.T(40, yB) + EC.U(28, yT + 8, 28, yB - 8, 'U_1', ecV(o.U1, 3, 'p.j.'));
-  g += EC.U(508, yT + 8, 508, yB - 8, 'U_2′', '1 p.j.', 0, 'end', -8);
-  g += EC.I(62, yT, 'r', 'I_1', ecV(o.I1, 3, 'p.j.')) + EC.I(o.mode === 't' ? 494 : 400, yT, 'r', 'I_2′', ecV(o.I2, 3, 'p.j.'));
-  g += `<text x="330" y="${yB + 34}" text-anchor="middle" class="sm">${o.mode === 't' ? 'Úplné T-schéma: R₁ = R₂′ = R_k/2, X₁σ = X₂σ′ = X_k/2, příčná větev R_Fe ∥ X_μ z proudu naprázdno.' : 'Zjednodušené schéma: příčná větev posunutá na svorky, podélné prvky sečtené do Z_k = R_k + jX_k.'}</text>`;
-  return EC.svg(660, 298, g, 'Náhradní schéma transformátoru');
+  g += pm ? EC.U(xr - 12, yT + 8, xr - 12, yB - 8, 'U_2', ecV(1 / o.p, 4, 'p.j.'), 0, 'end', -8) : EC.U(508, yT + 8, 508, yB - 8, 'U_2′', '1 p.j.', 0, 'end', -8);
+  g += EC.I(62, yT, 'r', 'I_1', ecV(o.I1, 3, 'p.j.')) + (pm ? EC.I(548, yT, 'r', 'I_2', ecV(o.I2 * o.p, 2, 'p.j.')) : EC.I(o.mode === 't' ? 494 : 400, yT, 'r', 'I_2′', ecV(o.I2, 3, 'p.j.')));
+  g += `<text x="330" y="${yB + 34}" text-anchor="middle" class="sm">${pm ? 'Před přepočtem: sekundár za ideálním transformátorem p = N₁/N₂ (hodnoty v p.j. báze primáru)</text><text x="330" y="300" text-anchor="middle" class="sm">R₂ = R₂′/p², X₂σ = X₂σ′/p², U₂ = U₂′/p, I₂ = p·I₂′' : o.mode === 't' ? 'Úplné T-schéma: R₁ = R₂′ = R_k/2, X₁σ = X₂σ′ = X_k/2, příčná větev R_Fe ∥ X_μ z proudu naprázdno.' : 'Zjednodušené schéma: příčná větev posunutá na svorky, podélné prvky sečtené do Z_k = R_k + jX_k.'}</text>`;
+  return EC.svg(pm ? 690 : 660, pm ? 312 : 298, g, 'Náhradní schéma transformátoru');
 }
 
 /* ---------- synchronní stroj: U_i – jX_d – síť ---------- */
