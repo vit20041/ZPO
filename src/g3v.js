@@ -141,7 +141,7 @@ const g3SimTH = { key: 's-th', pb: true, cam: [5.8, 4.4, 11], aria: 'Oteplení m
 function g3SimDef() {
   const st = S[tab]; if (!st) return null;
   if (tab === 'mech') return g3SimME(st.a ? 'zdvih' : { 0: 'pas', 1: 'kal', 2: 'vent', '-1': 'nav' }[+st.k]);
-  if (tab === 'men') return g3SimCV; if (tab === 'tep') return g3SimTH; if (tab === 'dc') return g3SimDC(false); if (tab === 'ser') return g3SimDC(true); if (tab === 'am') return g3SimAM(); if (tab === 'sm') return g3SimSM;
+  if (tab === 'men') return g3SimCV(); if (tab === 'tep') return g3SimTH; if (tab === 'dc') return g3SimDC(false); if (tab === 'ser') return g3SimDC(true); if (tab === 'am') return g3SimAM(); if (tab === 'sm') return g3SimSM;
   if (tab === 'spec') return st.mode === 'pm' ? g3SimPM : st.mode === 'step' ? g3SimST : g3SimSR; return null;
 }
 function g3Sim() {

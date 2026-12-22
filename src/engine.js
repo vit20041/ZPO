@@ -137,7 +137,7 @@ function morph(a, b) {
   for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value); if (a.attributes.length !== b.attributes.length) for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name); morphKids(a, b);
 }
 function morphKids(a, b) { const x = [...a.childNodes], y = [...b.childNodes]; for (let i = 0; i < y.length; i++) if (i < x.length) morph(x[i], y[i]); else a.appendChild(y[i]); for (let i = y.length; i < x.length; i++) x[i].remove(); }
-const MTP = document.createElement('template'); function setHTML(el, h) { if (el._h === h && el.firstChild) return; el._h = h; if (!el.firstChild) { el.innerHTML = h; return; } MTP.innerHTML = h; morphKids(el, MTP.content); }
+const MTP = document.createElement('template'); function setHTML(el, h) { if (el._h === h && el.firstChild) return; el._h = h; if (!el.firstChild) { el.innerHTML = h; return; } const sv = el.namespaceURI !== 'http://www.w3.org/1999/xhtml'; MTP.innerHTML = sv ? '<svg>' + h + '</svg>' : h; morphKids(el, sv ? MTP.content.firstChild : MTP.content); }   /* obsah svg se musí číst jako svg, jinak vzniknou neviditelné prvky */
 function setCursor(i, light) {
   if (!RES) return;
   cursor = i; const idx = i == null ? RES.t.length - 1 : i, xu = mod().xuOf ? mod().xuOf(S[tab]) : (mod().xu || 's');
