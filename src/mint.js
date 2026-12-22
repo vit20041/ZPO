@@ -7,7 +7,7 @@ const LIVE = {
   'men:link': [['l_P1', 'Výkon před změnou', -10, 20, 1, 'kW'], ['l_P2', 'Výkon po změně', -10, 20, 1, 'kW'], ['l_t1', 'Změna v čase', 0, 100, 5, 'ms'], ['l_C', 'Kondenzátor C', 100, 4000, 100, 'µF'], ['l_Ls', 'Indukčnost sítě', 0.05, 5, 0.05, 'mH']],
   mech: [['Mz', 'Zátěžný moment', 0, 100, 1, 'N·m'], ['J', 'Moment setrvačnosti J', 0.05, 2, 0.05, 'kg·m²']],
   reg: [['Kp', 'Zesílení K_P', 0, 10, 0.1, ''], ['Ti', 'Integrační konstanta T_I', 0.05, 5, 0.05, 's'], ['Td', 'Derivační konstanta T_D', 0, 2, 0.02, 's']],
-  'am:dol': [['Mz', 'Zátěžný moment', 0, 150, 1, 'N·m'], ['J', 'Moment setrvačnosti J', 0.05, 1, 0.01, 'kg·m²'], ['R2', 'Odpor rotoru R_2', 0.1, 3, 0.05, 'Ω'], ['Rp2', 'Odpor spouštěče R_p', 0, 4, 0.05, 'Ω'], ['Udcb', 'Brzdné ss napětí', 10, 150, 5, 'V']],
+  'am:dol': [['Mz', 'Zátěžný moment', 0, 150, 1, 'N·m'], ['J', 'Moment setrvačnosti J', 0.05, 1, 0.01, 'kg·m²'], ['R2', 'Odpor rotoru R_2', 0.1, 3, 0.05, 'Ω'], ['Rp2', 'Odpor spouštěče R_p', 0, 4, 0.05, 'Ω'], ['tk', 'Doba přiblížení elektrod', 0.05, 2, 0.05, 's'], ['lV', 'Objem elektrolytu', 0.02, 2, 0.01, 'l'], ['lT', 'Počáteční teplota elektrolytu', 0, 90, 1, '°C'], ['Udcb', 'Brzdné ss napětí', 10, 150, 5, 'V']],
   'am:uf': [['f1', 'Frekvence', 5, 80, 1, 'Hz'], ['rampF', 'Rampa', 10, 500, 10, 'Hz/s'], ['U0', 'Kompenzace U_0', 0, 30, 1, 'V'], ['Mz', 'Zátěžný moment', 0, 150, 1, 'N·m']],
   'am:foc': [['n1', 'Žádané otáčky', -3000, 3000, 50, 'ot/min'], ['Mz', 'Zátěžný moment', 0, 120, 1, 'N·m'], ['psiN', 'Žádaný tok', 0.3, 1.2, 0.05, 'Wb'], ['kR2', 'R_2 v modelu / skutečný', 0.5, 2, 0.05, '']]
 };
@@ -15,7 +15,7 @@ const lvKey = () => LIVE[tab + ':' + (S[tab] || {}).mode] ? tab + ':' + S[tab].m
 let lvT = 0, lvMs = 0, lvK = '';
 function lvBox() { let b = $('#obv-x'); if (!b && $('#obv')) { b = document.createElement('div'); b.id = 'obv-x'; $('#obv .obctl').after(b); } return b; }
 function lvRender() {
-  const b = lvBox(); if (!b) return; const k = lvKey(), st = S[tab]; lvK = k; const L = (LIVE[k] || []).filter(r => st && st[r[0]] != null && (r[0] !== 'Rp2' || st.rot === 'w'));
+  const b = lvBox(); if (!b) return; const k = lvKey(), st = S[tab]; lvK = k; const L = (LIVE[k] || []).filter(r => st && st[r[0]] != null && (r[0] !== 'Rp2' || st.rot === 'w') && (!['tk', 'lV', 'lT'].includes(r[0]) || (tab === 'am' && st.rot === 'w' && st.sp === 'l' && st.Rp2 > 0)) && (r[0] !== 'Udcb' || st.brk === 'dcb'));
   b.innerHTML = (L.length ? `<div class="lvg">${L.map(([id, l, a, z, s, u]) => `<label class="lsl"><span><span>${sub(l)}</span> <b data-lvb="${id}">${fmt(st[id], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}</b></span><input type="range" data-lv="${id}" min="${Math.min(a, st[id])}" max="${Math.max(z, st[id] > 900 ? z : st[id])}" step="${s}" value="${st[id]}"></label>`).join('')}</div>` : '') + (tab === 'men' ? `<div id="obv-c"></div>` : '');
   if (tab === 'men') cmpCard();
 }

@@ -130,6 +130,9 @@ function imDerived(P) {
 }
 /* T-schéma: U_amp = amplituda fázového napětí, vrací M a efektivní I1 */
 /* odporový spouštěč: celkové odpory rotoru R_0 … R_m = R2 v geometrické řadě */
+/* kapalinový spouštěč: f = poměrná vzdálenost elektrod (1 … LQF), T teplota elektrolytu ve °C; vodivost roste o 2 % na 1 K */
+const LQF = 0.06;
+function lqR(Rp, f, T) { return Rp * f / (1 + 0.02 * (T - 20)); }
 function rkSt(R2, Rp, m) { const q = ((R2 + Rp) / R2) ** (1 / m), T = []; for (let k = 0; k <= m; k++) T.push(R2 * q ** (m - k)); return T; }
 function imSteady(P, d, Uamp, f, sl) {
   const w1 = TAU * f, U = Uamp / Math.SQRT2;
@@ -172,11 +175,11 @@ function simIM(P) {
   const cd = mkPI(P.Kpc, P.Tic / 1e3), cq = mkPI(P.Kpc, P.Tic / 1e3);
   const tau2c = L2 / (P.kR2 * R2), sigL1c = d.sigL1;
   let dcy2 = false;                                                       /* brzdění přes dvě svorky: třetí fáze volná, i_c = 0 */
-  const RT = P.rot === 'w' && P.Rp2 > 0 && +P.rst > 1 ? rkSt(R2, P.Rp2, +P.rst) : null; let rk = 0;       /* stupně spouštěče */
+  const RT = P.rot === 'w' && P.Rp2 > 0 && P.sp !== 'l' && +P.rst > 1 ? rkSt(R2, P.Rp2, +P.rst) : null; const LQ = P.rot === 'w' && P.sp === 'l' && P.Rp2 > 0; let lf = 1, lT = P.lT, lP = 0, rk = 0;       /* stupně spouštěče */
   let R2v = R2;                                                           /* kroužkový motor: R_2 + R_p */
   const Uf = fa => fa === 0 ? 0 : Math.min(uMax, P.U0 + (Um - P.U0) * Math.min(fa, P.fN) / P.fN);
   const R = { t: [], n: [], nsync: [], nref: [], M: [], Mz: [], Mref: [], ia: [], imag: [], psi1: [], psi2: [],
-    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [], rst: [], ual: [], ube: [], ial: [], ibe: [], fa: [], P1: [], yd: [] };
+    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [], rst: [], lf: [], lT: [], lP: [], ual: [], ube: [], ial: [], ibe: [], fa: [], P1: [], yd: [] };
   const fn = (y, o) => {
     const i1a = (L2 * y[0] - Lh * y[2]) / D, i1b = (L2 * y[1] - Lh * y[3]) / D;
     const i2a = (L1 * y[2] - Lh * y[0]) / D, i2b = (L1 * y[3] - Lh * y[1]) / D;
@@ -195,7 +198,15 @@ function simIM(P) {
     const i1a = (L2 * s[0] - Lh * s[2]) / D, i1b = (L2 * s[1] - Lh * s[3]) / D, W = s[4];
     if (mode === 'dol') {
       const on = t >= P.t1; kv = (P.yd && t < P.tp) ? 1 / SQ3 : 1;
-      if (RT) { const sl = 1 - pp * W / wN; while (rk < RT.length - 1 && on && sl <= RT[rk + 1] / RT[0]) rk++; R2v = RT[rk]; } else { rk = P.rot === 'w' && P.Rp2 > 0 && t < P.tR ? 0 : 1; R2v = R2 + (rk ? 0 : P.Rp2); }
+      if (LQ) {
+        const sl = 1 - pp * W / wN;
+        if (on && !rk) {
+          const v = (1 - LQF) / Math.max(1e-3, P.tk) * dt;
+          if (P.lq === 's') { const want = ((R2 + P.Rp2) * sl - R2) / lqR(P.Rp2, 1, lT); lf = Math.max(LQF, lf - Math.min(6 * v, Math.max(0, lf - want))); } else lf = Math.max(LQF, lf - v);
+          if (lf <= LQF + 1e-9) rk = 1;                                    /* elektrody u sebe: zkratovat kroužky */
+        }
+        const rp = rk ? 0 : lqR(P.Rp2, lf, lT), i2a = (L1 * s[2] - Lh * s[0]) / D, i2b = (L1 * s[3] - Lh * s[1]) / D; lP = 1.5 * rp * (i2a * i2a + i2b * i2b); lT = Math.min(100, lT + lP * dt / (4186 * P.lV)); R2v = R2 + rp;
+      } else if (RT) { const sl = 1 - pp * W / wN; while (rk < RT.length - 1 && on && sl <= RT[rk + 1] / RT[0]) rk++; R2v = RT[rk]; } else { rk = P.rot === 'w' && P.Rp2 > 0 && t < P.tR ? 0 : 1; R2v = R2 + (rk ? 0 : P.Rp2); }
       th = wN * (t - P.t1); f1 = on ? P.fN : 0;
       const br = P.brk && P.brk !== 'none' && t >= P.tb;
       if (br && P.brk === 'plug') { uca = kv * Um * Math.cos(th); ucb = -kv * Um * Math.sin(th); f1 = -P.fN; }   /* přehozené dvě fáze */
@@ -252,7 +263,7 @@ function simIM(P) {
       R.psiRef.push(mode === 'foc' ? psiRef : NaN); R.psim.push(mode === 'foc' ? psim : NaN);
       R.umag.push(inv ? Math.hypot(s[5], s[6]) : Math.hypot(uca, ucb)); R.f1.push(f1);
       R.id.push(i1a * ca + i1b * sa); R.iq.push(-i1a * sa + i1b * ca);
-      R.idRef.push(mode === 'foc' ? idRef : NaN); R.iqRef.push(mode === 'foc' ? iqRef : NaN); R.R2.push(R2v); R.rst.push(rk);
+      R.idRef.push(mode === 'foc' ? idRef : NaN); R.iqRef.push(mode === 'foc' ? iqRef : NaN); R.R2.push(R2v); R.rst.push(rk); if (LQ) { R.lf.push(lf); R.lT.push(lT); R.lP.push(lP); }
       { const va = inv ? s[5] : uca, vb = inv ? s[6] : ucb; R.ual.push(va); R.ube.push(vb); R.ial.push(i1a); R.ibe.push(i1b); R.fa.push(Math.atan2(s[1], s[0])); R.P1.push(1.5 * (va * i1a + vb * i1b)); R.yd.push(lineK < 1 ? 1 : 0); }
       if (!isFinite(s[0]) || Math.abs(i1a) > 1e6) { bad = true; break; }
     }

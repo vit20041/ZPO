@@ -31,7 +31,7 @@ function labFlow(r, W, dW) {
   const node = (t, v) => F.push({ t, v }), loss = (t, v) => F.push({ t, v, l: 1 });
   if (L.m === 'am') {
     const P = L.P, Pin = r.p || 0, Pc1 = 1.5 * r.R1 * (r.ia * r.ia + r.ib * r.ib), Pc2 = 1.5 * r.R2 * (r.ra * r.ra + r.rb * r.rb), Pm = r.M * W, res = Pin - Pc1 - Pc2 - Pm, Pa = P.J * W * dW;
-    if (!g) { node('Příkon ze sítě P_1', Pin); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Výkon ve vzduchové mezeře P_δ', Pin - Pc1 - res); if (labW() && LAB_AM.Rp > 0 && !LAB_AM.ks) { loss('Ztráty ve vinutí rotoru', Pc2 * P.R2 / r.R2); loss('Teplo ve spouštěči R_p', Pc2 * (1 - P.R2 / r.R2)); } else loss('Ztráty v rotoru 3R_2′I_2′² = s·P_δ', Pc2); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); if (!LAB.ideal) loss('Mechanické ztráty (tření, ventilace)', Pz); node('Do zátěže M_z·Ω', Pm - Pa - Pz); }
+    if (!g) { node('Příkon ze sítě P_1', Pin); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Výkon ve vzduchové mezeře P_δ', Pin - Pc1 - res); if (labW() && LAB_AM.Rp > 0 && !LAB_AM.ks) { loss('Ztráty ve vinutí rotoru', Pc2 * P.R2 / r.R2); loss(labLq() ? 'Teplo do elektrolytu' : 'Teplo ve spouštěči R_p', Pc2 * (1 - P.R2 / r.R2)); } else loss('Ztráty v rotoru 3R_2′I_2′² = s·P_δ', Pc2); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); if (!LAB.ideal) loss('Mechanické ztráty (tření, ventilace)', Pz); node('Do zátěže M_z·Ω', Pm - Pa - Pz); }
     else { const p = primeMover(W), Pt = p.Mp * W, Pv = p.loss * W; node('Výkon turbíny', Pt); loss('Ventilační a třecí ztráty', Pv); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); node('Výkon na hřídeli', -Pm); loss('Ztráty v rotoru 3R_2′I_2′²', Pc2); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Do sítě −P_1', -Pin); }
     L.flowU = ['kW', 1e-3];
   } else if (L.m === 'dc') {
@@ -109,7 +109,7 @@ function oscNote() {
 }
 /* ---------- propojení scénářů s teorií a otázkami ---------- */
 const SCN_REF = {
-  'am-dol': ['v6', 'v2', 'zk-am'], 'am-yd': ['v6', 'zk-am'], 'am-rp': ['v6', 'zk-am'], 'am-rpa': ['v6', 'zk-am'], 'am-plug': ['v6', 'v2', 'zk-am'], 'am-dcb': ['v6', 'zk-am'], 'am-over': ['v6', 'zk-am'], 'am-uf': ['v6', 'v8', 'zk-am'],
+  'am-dol': ['v6', 'v2', 'zk-am'], 'am-yd': ['v6', 'zk-am'], 'am-rp': ['v6', 'zk-am'], 'am-rpa': ['v6', 'zk-am'], 'am-kl': ['v6', 'zk-am'], 'am-plug': ['v6', 'v2', 'zk-am'], 'am-dcb': ['v6', 'zk-am'], 'am-over': ['v6', 'zk-am'], 'am-uf': ['v6', 'v8', 'zk-am'],
   'dc-rp': ['v3', 'v2', 'zk-dc'], 'dc-fw': ['v3', 'zk-dc'], 'dc-reg': ['v3', 'zk-dc'], 'dc-casc': ['v9', 'v3', 'zk-reg'],
   'sm-start': ['v7', 'zk-sm'], 'sm-pullout': ['v7', 'zk-sm'], 'sm-v': ['v7', 'zk-sm'], 'sm-noexc': ['v7', 'zk-sm'],
   'sg-sync': ['v7', 'zk-sm'], 'sg-bad': ['v7', 'zk-sm'], 'sg-under': ['v7', 'zk-sm'], 'sg-trip': ['v7', 'v2', 'zk-sm'], 'ag': ['v6', 'zk-am'], 'dg-self': ['v3', 'zk-dc'], 'dg-ext': ['v3', 'zk-dc']

@@ -56,6 +56,8 @@ const CARDS = [
 [9, 'Popište kroužkový motor a postup jeho spuštění.', 'Rotor má trojfázové vinutí do hvězdy vyvedené na tři kroužky. Rozběh s celým odporem, postupné vyřazení stupňů, zkratování kroužků na hřídeli a nakonec zvednutí kartáčů.', 'am:rp3'],
 [9, 'Jak se odstupňuje rotorový spouštěč?', 'Geometricky: λ = ᵐ√((R₂ + R_p)/R₂), stupeň se vyřadí při skluzu s_k = R_(k+1)/R₀. Moment pak kolísá mezi stálými mezemi.', 'am:rp3'],
 [9, 'Proč se při rozběhu s rotorovým odporem méně hřeje rotor?', 'Energie v rotorovém obvodu je při rozběhu naprázdno vždy ½JΩ_s², ale podíl R_p/(R₂ + R_p) vznikne ve spouštěči mimo stroj.', 'am:rp3'],
+[9, 'Jak pracuje kapalinový spouštěč?', 'Odporem je elektrolyt (roztok sody) mezi pevnou a pohyblivou elektrodou v každé fázi. Servomotor elektrody sbližuje, odpor ~ d plynule klesá; nosník pohyblivých elektrod je uzel hvězdy. Nakonec se kroužky zkratují.', 'am:kl'],
+[9, 'Jak se mění odpor elektrolytu s teplotou a co z toho plyne?', 'Klesá asi o 2 % na 1 K. Po několika rozbězích je záběrný proud větší, proto se hlídá teplota a počet spuštění za hodinu.', 'am:klh'],
 [9, 'Vyjmenujte způsoby brzdění asynchronního motoru.', 'Protiproudem, rekuperační (s < 0), stejnosměrným proudem, v jednofázovém spojení.', 'am:plug'],
 [9, 'Vysvětlete princip vektorového řízení.', 'V osách (d, q) orientovaných podle rotorového toku je M = K·i₁d·i₁q; i₁d drží tok (jako buzení), i₁q řídí moment (jako proud kotvy).', 'am:foc'],
 [9, 'Čím se liší DTC od vektorové regulace?', 'Neregulujeme složky proudu, ale přímo moment a tok hysterezními komparátory; volbou spínacího stavu střídače se tok točí nebo stojí.'],

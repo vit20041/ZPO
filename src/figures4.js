@@ -56,3 +56,11 @@ FIG.krouz = () => {
   for (const y of [70, 120]) g += L(196, y, 196, y + 12, 'kbl') + L(196, y + 12, 206, y + 32, 'kbl') + L(196, y + 38, 196, y + 50, 'kbl'); g += T(196, 226, 'zkratovač', 'middle', 'b') + T(262, 226, 'kroužky a kartáče', 'start', 'sm') + T(xs + 156, 226, 'spouštěč (stojí vedle stroje)', 'middle', 'sm') + T(xs, 252, 'Pořadí spínání: S1 → S2 → S3 → zkratovač → zvednout kartáče', 'start', 'b');
   return svg(720, 264, g, 'Rotorový obvod kroužkového motoru se třístupňovým spouštěčem');
 };
+FIG.kapal = () => {
+  let g = defs; const y0 = 250, H = 150, X = [330, 420, 510], d = 0.62; g += T(20, 26, 'kroužky K, L, M', 'start', 'b');
+  X.forEach((x, k) => { const y = 60 + k * 26; g += `<ellipse cx="66" cy="${y}" rx="11" ry="10" class="kor" style="fill:none"/>` + T(40, y + 5, 'KLM'[k], 'middle', 'b') + pth([[78, y], [250 - k * 16, y], [250 - k * 16, y0 + 46 - k * 10], [x, y0 + 46 - k * 10], [x, y0]], 'k1');
+    g += `<rect x="${x - 30}" y="${y0 - H - 30}" width="60" height="${H + 40}" rx="5" class="k" style="fill:color-mix(in srgb,var(--blu) 16%,transparent)"/><rect x="${x - 21}" y="${y0 - H * d}" width="42" height="${H * d - 4}" style="fill:var(--och);opacity:.4"/><rect x="${x - 22}" y="${y0 - 5}" width="44" height="7" class="kf"/><rect x="${x - 22}" y="${y0 - H * d - 7}" width="44" height="7" class="kf"/>` + L(x, y0 - H * d - 7, x, 48, 'kr'); });
+  g += `<path d="M${X[0] - 16} 48H${X[2] + 16}" class="kr" style="stroke-width:6"/>` + T(X[1], 34, 'nosník = uzel hvězdy', 'middle', 'b') + arr([[X[2] + 44, 60], [X[2] + 44, 108]], 'kr') + T(X[2] + 54, 88, 'servomotor sbližuje', 'start', 'sm') + T(X[2] + 54, 104, 'elektrody', 'start', 'sm');
+  g += arr([[X[2] + 44, y0 - 50], [X[2] + 44, y0 - 4]], 'k1') + arr([[X[2] + 44, y0 - 50], [X[2] + 44, y0 - H * d]], 'k1') + T(X[2] + 54, y0 - 44, 'd: odpor ~ d', 'start', 'b') + T(X[2] + 54, y0 + 2, 'pevná elektroda', 'start', 'sm') + T(X[2] + 54, y0 - H * d - 8, 'pohyblivá elektroda', 'start', 'sm') + T(20, 180, 'přes kartáče', 'start', 'sm');
+  return svg(720, 312, g, 'Kapalinový spouštěč: proud teče od pevné elektrody elektrolytem k pohyblivé, nosník spojuje fáze do uzlu');
+};

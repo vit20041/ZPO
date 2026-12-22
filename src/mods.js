@@ -401,14 +401,14 @@ MODS.am = {
   def: { mode: 'foc', pol: '2', UN: 400, fN: 50, pp: 2, R1: 0.6, R2: 0.5, L1s: 4, L2s: 4, Lh: 120, J: 0.2, B: 0, MN: 61,
     tEnd: 1.8, t1: 0.15, t2: 0.9, f1: 50, f2: 50, n1: 1500, n2: -1500, rampF: 50, ramp: 0, tz1: 0.6, tz2: 99, Mz: 61, load: 'react',
     yd: 0, tp: 0.8, Udc: 600, tmu: 0.1, U0: 8, f2max: 5, Kps: 0.3, Tis: 100, Imax: 50, Mlim: 122, fw: 0, nb: 1500, kR2: 1, encErr: 0, psiN: 0.9, Tfw: 2,
-    brk: 'none', tb: 0.8, Udcb: 60, dcz: '1', vin: 'D', rot: 'k', Rp2: 0, rst: '0', tR: 0.6 },
+    brk: 'none', tb: 0.8, Udcb: 60, dcz: '1', vin: 'D', rot: 'k', Rp2: 0, rst: '0', tR: 0.6, sp: 'r', lq: 't', tk: 0.4, lV: 0.5, lT: 20 },
   autotune: st => { const t = imTune(st); return { Kpc: r3(t.Kpc), Tic: r3(t.Tic), Kpf: r3(t.Kpf), Tif: r3(t.Tif), Kpw: r3(t.Kpw), Tiw: r3(t.Tiw) }; },
   fields: [
     { g: 'Způsob řízení', rows: [{ id: 'mode', type: 'sel', opts: [['dol', 'Přímé připojení na síť'], ['uf', 'Skalární U/f bez zpětné vazby'], ['ufw', 'Skalární s čidlem rychlosti (f₁ = f + f₂)'], ['foc', 'Vektorové řízení s čidlem rychlosti (nepřímé)']] }] },
     { g: 'Scénář', rows: [
       { id: 'tEnd', l: 'Doba simulace', u: 's', h: 'nejvýš 5 s' }, { id: 't1', l: 'Čas t_1 – připojení / první povel', u: 's' },
       { id: 'yd', type: 'chk', l: 'Rozběh hvězda–trojúhelník', m: 'dol' }, { id: 'tp', l: 'Přepnutí Y → D v čase', u: 's', m: 'dol' },
-      { id: 'rot', type: 'sel', l: 'Rotor', m: 'dol', opts: [['k', 'klec nakrátko'], ['w', 'vinutá kotva s kroužky']] }, { id: 'Rp2', l: 'Odpor spouštěče R_p', u: 'Ω', m: 'dol', h: 'na jednu fázi, přepočtený na stator; jen vinutá kotva' }, { id: 'rst', type: 'sel', l: 'Vyřazování odporu', m: 'dol', opts: [['0', 'najednou v zadaném čase'], ['2', '2 stupně podle otáček'], ['3', '3 stupně podle otáček'], ['4', '4 stupně podle otáček'], ['5', '5 stupňů podle otáček']] }, { id: 'tR', l: 'Vyřazení R_p v čase', u: 's', m: 'dol', h: 'platí pro vyřazení najednou' },
+      { id: 'rot', type: 'sel', l: 'Rotor', m: 'dol', opts: [['k', 'klec nakrátko'], ['w', 'vinutá kotva s kroužky']] }, { id: 'Rp2', l: 'Odpor spouštěče R_p', u: 'Ω', m: 'dol', h: 'na jednu fázi, přepočtený na stator; jen vinutá kotva' }, { id: 'sp', type: 'sel', l: 'Spouštěč', m: 'dol', w: 'rot:w', opts: [['r', 'odporový'], ['l', 'kapalinový (elektrody v elektrolytu)']] }, { id: 'lq', type: 'sel', l: 'Pohyb elektrod', m: 'dol', w: 'sp:l', opts: [['t', 'stálou rychlostí'], ['s', 'řízený podle skluzu (stálý moment)']] }, { id: 'tk', l: 'Doba přiblížení elektrod', u: 's', m: 'dol', w: 'sp:l' }, { id: 'lV', l: 'Objem elektrolytu', u: 'l', m: 'dol', w: 'sp:l', h: 've všech třech nádobách' }, { id: 'lT', l: 'Teplota elektrolytu na začátku', u: '°C', m: 'dol', w: 'sp:l' }, { id: 'rst', type: 'sel', l: 'Vyřazování odporu', m: 'dol', w: 'sp:r', opts: [['0', 'najednou v zadaném čase'], ['2', '2 stupně podle otáček'], ['3', '3 stupně podle otáček'], ['4', '4 stupně podle otáček'], ['5', '5 stupňů podle otáček']] }, { id: 'tR', l: 'Vyřazení R_p v čase', u: 's', m: 'dol', h: 'platí pro vyřazení najednou' },
       { id: 'brk', type: 'sel', l: 'Brzdění', m: 'dol', opts: [['none', 'bez brzdění'], ['plug', 'protiproudem (přehození dvou fází)'], ['dcb', 'stejnosměrným proudem']] },
       { id: 'tb', l: 'Začátek brzdění', u: 's', m: 'dol' }, { id: 'Udcb', l: 'Stejnosměrné napětí mezi svorkami', u: 'V', m: 'dol', h: 'při brzdění' }, { id: 'dcz', type: 'sel', l: 'Připojení při brzdění', m: 'dol', opts: [['1', 'U na +, V a W na − (+I, −I/2, −I/2)'], ['2', 'U na +, V na −, W volná (+I, −I, 0)']] }, { id: 'vin', type: 'sel', l: 'Zapojení vinutí', m: 'dol', opts: [['D', 'trojúhelník'], ['Y', 'hvězda']] },
       { id: 'f1', l: 'Frekvence od t_1', u: 'Hz', m: 'uf' }, { id: 'n1', l: 'Žádaná rychlost od t_1', u: 'ot/min', m: 'ufw foc' },
@@ -440,6 +440,9 @@ MODS.am = {
     { id: 'yd', n: 'Rozběh hvězda–trojúhelník', s: { mode: 'dol', yd: 1, tp: 1.3, t1: 0.02, Mz: 5, tz1: 0, tEnd: 1.9 } },
     { id: 'rp2', n: 'Kroužkový motor: M_zab = M_max', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 2.01, tR: 0.6, tz1: 0, Mz: 61, tEnd: 1.2 } },
     { id: 'rp3', n: 'Kroužkový motor: spouštěč se 3 stupni', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 2.01, rst: '3', tz1: 0, Mz: 61, tEnd: 1.2 } },
+    { id: 'kl', n: 'Kroužkový motor: kapalinový spouštěč', s: { mode: 'dol', t1: 0.02, rot: 'w', sp: 'l', Rp2: 2.01, tk: 0.4, tz1: 0, Mz: 61, tEnd: 1.2 } },
+    { id: 'kls', n: 'Kapalinový spouštěč řízený na stálý moment', s: { mode: 'dol', t1: 0.02, rot: 'w', sp: 'l', lq: 's', Rp2: 2.01, tk: 0.4, tz1: 0, Mz: 61, tEnd: 1.2 } },
+    { id: 'klh', n: 'Kapalinový spouštěč: málo elektrolytu, přehřeje se', s: { mode: 'dol', t1: 0.02, rot: 'w', sp: 'l', Rp2: 2.01, tk: 1, lV: 0.015, tz1: 0, Mz: 61, tEnd: 1.4 } },
     { id: 'rpk', n: 'Kroužkový motor bez spouštěče (kroužky nakrátko)', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 0, tz1: 0, Mz: 61, tEnd: 1.2 } },
     { id: 'plug', n: 'Brzdění protiproudem', s: { mode: 'dol', t1: 0.02, brk: 'plug', tb: 0.7, tz1: 99, tEnd: 1.6 } },
     { id: 'dcb', n: 'Brzdění stejnosměrným proudem', s: { mode: 'dol', t1: 0.02, brk: 'dcb', tb: 0.7, tz1: 99, tEnd: 2 } },
@@ -455,6 +458,7 @@ MODS.am = {
   valid(st) {
     const bad = ['UN', 'fN', 'pp', 'R1', 'R2', 'L1s', 'L2s', 'Lh', 'J', 'tEnd', 'Udc', 'Imax', 'psiN', 'kR2', 'MN'].filter(k => !(st[k] > 0));
     if (bad.length) return 'Tyto hodnoty musí být kladné: ' + bad.join(', ') + '.';
+    if (st.sp === 'l' && !(st.tk > 0 && st.lV > 0 && st.lT >= 0 && st.lT < 100)) return 'Kapalinový spouštěč: doba přiblížení a objem musí být kladné, teplota 0 až 99 °C.';
     return st.tEnd > 5 ? 'Doba simulace je omezená na 5 s.' : '';
   },
   sim: st => simIM(st), step: '10 µs',
@@ -487,7 +491,7 @@ MODS.am = {
   },
   tiles(st, R) {
     const d = R.d, ip = amax(R.ia), Mx = amaxS(R.M), Mn = aminS(R.M), reg = st.mode === 'ufw' || st.mode === 'foc', ne = lastOf(R.n), te = lastOf(R.t);
-    const out = [['Největší proud (amplituda)', fmt(ip, 0) + ' A', fmt(ip / (d.IN * Math.SQRT2), 1) + ' × √2·I_N'], ['Moment max / min', fmt(Mx, 0) + ' / ' + fmt(Mn, 0), 'N·m, ' + fmt(Mx / st.MN, 1) + ' × M_N']].concat(speedTiles(st, R, reg, st.mode === 'dol' ? [st.yd ? st.tp : null, st.brk !== 'none' ? st.tb : null, st.rot === 'w' && st.Rp2 > 0 && !(+st.rst > 1) ? st.tR : null] : []));
+    const out = [['Největší proud (amplituda)', fmt(ip, 0) + ' A', fmt(ip / (d.IN * Math.SQRT2), 1) + ' × √2·I_N'], ['Moment max / min', fmt(Mx, 0) + ' / ' + fmt(Mn, 0), 'N·m, ' + fmt(Mx / st.MN, 1) + ' × M_N']].concat(speedTiles(st, R, reg, st.mode === 'dol' ? [st.yd ? st.tp : null, st.brk !== 'none' ? st.tb : null, st.rot === 'w' && st.Rp2 > 0 && st.sp !== 'l' && !(+st.rst > 1) ? st.tR : null] : []));
     if (st.mode === 'dol' || st.mode === 'uf') { const ns = lastOf(R.nsync); out.push(['Rychlost a skluz na konci', fmt(ne, 0) + ' ot/min', 's = ' + (Math.abs(ns) > 1 ? fmt((ns - ne) / ns, 3) : '–')]); }
     else out.push(['Rychlost na konci', fmt(ne, 0) + ' ot/min', 'odchylka ' + fmt(ne - (te >= st.t2 ? st.n2 : st.n1), 1) + ' ot/min']);
     return out;
@@ -502,6 +506,7 @@ ${expI('am:dol', 'Přímé připojení: špička proudu, kmity momentu i záporn
 ${expI('am:yd', 'Hvězda–trojúhelník: proud i moment na třetinu, při přepnutí ráz. Zkuste přepnout dřív (0,3 s).')}
 ${expI('am:rp2', 'Kroužkový motor s R<sub>p</sub> = X<sub>1σ</sub> + X<sub>2σ</sub> − R<sub>2</sub>: záběrný moment rovný momentu zvratu a menší proud.')}
 ${expI('am:rp3', 'Tentýž motor se třemi stupni: moment se při rozběhu drží mezi dvěma mezemi, proud vyskočí jen o poměr stupňů. Po rozběhu se kroužky zkratují a kartáče zvednou.')}
+${expI('am:kl', 'Kapalinový spouštěč: odpor klesá plynule, moment nemá skoky. Sledujte vzdálenost elektrod a teplotu elektrolytu. Zkuste dobu přiblížení 0,15 s a 1,5 s.')}
 ${expI('am:plug', 'Protiproud: proud větší než záběrný; bez odpojení v nule se motor roztočí opačně.')}
 ${expI('am:dcb', 'Stejnosměrné brzdění: pole stojí, charakteristika prochází počátkem. Proud vstupuje jednou svorkou a vrací se dvěma. Zkuste i zapojení přes dvě svorky a napětí 90 V.')}
 ${expI('am:uffast', 'Strmá rampa U/f: proudy jako při přímém připojení. Snižujte rampu.')}</ol></div>
