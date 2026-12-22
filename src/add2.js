@@ -47,7 +47,7 @@ DOPL.tep.a.push(['t13', 'Oteplení z odporu', 'Oteplení vinutí ze změny odpor
 DOPL.dc.a.push(['d13', 'Měniče podrobně', 'Měnič, který motor napájí', null, R_`<p>Odvození 1,35·U·cos α, komutace, prohoření, přerušovaný proud, pulzní měnič i střídač jsou v záložce <a href="#men">Výkonové měniče</a>, včetně simulací, kde je vidět proud každou součástkou.</p>`]);
 }
 /* dlouhé články přes celou šířku ve dvou sloupcích */
-const ART2 = ['r15', 'r16', 'r17', 'y13', 'a27', 'm14'];
+const ART2 = ['r15', 'r16', 'r17', 'y13', 'a27', 'm14', 'b2', 'b3'];
 /* interaktivní srovnání analogového a číslicového filtru */
 function filtInit(root) {
   const h = root.querySelector('#fil'); if (!h) return; const sl = (id, t, a, b, s, v, u) => `<label class="lsl"><span>${t}</span><b id="${id}-o"></b><input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}" aria-label="${t}" data-u="${u}"></label>`;

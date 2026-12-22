@@ -117,7 +117,7 @@ function drawPlot(p) {
   if (hi - lo < 1e-9) { const a = Math.max(Math.abs(hi) * 0.1, 1e-3); hi += a; lo -= a; }
   const pad = (hi - lo) * 0.07; lo -= pad; hi += pad;
   const xs = t => M.l + (W - M.l - M.r) * (t - t0) / (te - t0), ys = v => M.t + (H - M.t - M.b) * (1 - (v - lo) / (hi - lo));
-  const yt = ticks(lo, hi, H < 125 ? 3 : 4), xt = ticks(t0, te, W < 520 ? 4 : 8), ydec = Math.abs(yt[1] - yt[0]) < 0.1 ? 2 : Math.abs(yt[1] - yt[0]) < 1 ? 1 : 0, xdec = xt[1] - xt[0] < 0.1 ? 2 : xt[1] - xt[0] < 1 ? 1 : 0;
+  const yt = ticks(lo, hi, H < 125 ? 3 : 4), xt = ticks(t0, te, W < 520 ? 4 : 8), ydec = Math.abs(yt[1] - yt[0]) < 0.1 ? 2 : Math.abs(yt[1] - yt[0]) < 1 ? 1 : 0, xdec = xt[1] - xt[0] < 0.0099 ? 3 : xt[1] - xt[0] < 0.1 ? 2 : xt[1] - xt[0] < 1 ? 1 : 0;
   let g = '';
   for (const v of yt) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--grid)"/><text x="${M.l - 6}" y="${ys(v) + 4}" text-anchor="end">${fmt(v, ydec)}</text>`;
   if (lo < 0 && hi > 0) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${ys(0)}" y2="${ys(0)}" stroke="var(--mut)" stroke-width=".8"/>`;
