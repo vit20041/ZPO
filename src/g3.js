@@ -48,8 +48,8 @@ function g3Tube(pts, r, mat, seg = 26) { return new T3D.Mesh(new T3D.TubeGeometr
 function g3Init() {
   if (G3.r || G3.bad) return !G3.bad;
   try {
-    const cv = document.createElement('canvas'); G3.r = new T3D.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
-    G3.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); G3.r.outputColorSpace = T3D.SRGBColorSpace; G3.r.toneMapping = T3D.ACESFilmicToneMapping; G3.r.toneMappingExposure = 1.05; G3.r.localClippingEnabled = true;
+    const cv = document.createElement('canvas'); G3.r = new T3D.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    G3.r.setPixelRatio(G3.pr = Math.min(window.devicePixelRatio || 1, 1.5)); G3.r.outputColorSpace = T3D.SRGBColorSpace; G3.r.toneMapping = T3D.ACESFilmicToneMapping; G3.r.toneMappingExposure = 1.05; G3.r.localClippingEnabled = true;
     const pm = new T3D.PMREMGenerator(G3.r); G3.env = pm.fromScene(new T3D.RoomEnvironment(), 0.04).texture; pm.dispose();
     G3.io = new IntersectionObserver(es => { G3.vis = es[es.length - 1].isIntersecting; if (G3.vis) g3Kick(); });
     G3.ro = new ResizeObserver(() => g3Size());
@@ -60,35 +60,51 @@ function g3Drop() { const v = G3.v; if (!v) return; G3.v = null; G3.io.disconnec
 /* def: { key, cam:[x,y,z], tgt, opts:[[klíč, popis, výchozí]], ex: true (rozložení), build(root, st) → api { apply(st), frame(dt) → bool, info() }, note, playback } */
 const G3ST = {};
 function g3Mount(host, def) {
+  if (!host || host !== (G3.v && G3.v.host)) G3.hi = false; g3QL(); G3.skip = 6; G3.n = 0; G3.ema = 0; G3.acc = 0;
   if (!host) return; g3Drop();
   if (!g3Init()) { host.innerHTML = '<p class="g3no">3D zobrazení potřebuje WebGL, který tento prohlížeč nebo zařízení nemá zapnutý. Výpočet, grafy a 2D řezy fungují i bez něj.</p>'; return; }
   const st = G3ST[def.key] = G3ST[def.key] || Object.fromEntries([...(def.opts || []).map(o => [o[0], o[2]]), ['lbl', true], ['ex', 0]]);
   host.innerHTML = `<div class="g3"><div class="g3c"><div class="g3info" aria-live="off"></div><div class="g3tip" hidden></div><div class="g3zoom"><button type="button" class="btn" data-g3x="1" aria-label="Prohlídka přes celou obrazovku" title="Prohlídka po dílech">⛶</button><button type="button" class="btn" data-g3z="0.82" aria-label="Přiblížit">+</button><button type="button" class="btn" data-g3z="1.22" aria-label="Oddálit">−</button><button type="button" class="btn" data-g3z="0" aria-label="Výchozí pohled">⟲</button></div></div><aside class="g3side" aria-label="Prohlídka stroje" hidden></aside><p class="g3pick note" hidden></p>
 ${def.pb ? `<div class="g3pb"><button type="button" class="btn" data-g3pp aria-label="Přehrát nebo zastavit">❚❚</button><input type="range" min="0" max="1000" value="0" data-g3t aria-label="Čas simulace"><span class="g3tm"></span></div>` : ''}
-<div class="g3bar">${(def.opts || []).map(([k, t]) => `<label class="chk"><input type="checkbox" data-g3o="${k}"${st[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}<label class="chk"><input type="checkbox" data-g3o="lbl"${st.lbl ? ' checked' : ''}><span>popisky</span></label>${def.ex ? `<label class="g3ex"><span>rozložit stroj</span><input type="range" min="0" max="1" step="0.02" value="${st.ex}" data-g3ex></label>` : ''}</div>
+<div class="g3bar">${(def.opts || []).map(([k, t]) => `<label class="chk"><input type="checkbox" data-g3o="${k}"${st[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}<label class="chk"><input type="checkbox" data-g3o="lbl"${st.lbl ? ' checked' : ''}><span>popisky</span></label><label class="g3ex g3q"><span>kvalita</span><select data-g3q aria-label="Kvalita 3D"><option value="auto"${G3.qs === 'auto' ? ' selected' : ''}>automaticky</option><option value="hi"${G3.qs === 'hi' ? ' selected' : ''}>vysoká</option><option value="lo"${G3.qs === 'lo' ? ' selected' : ''}>rychlá</option></select></label>${def.ex ? `<label class="g3ex"><span>rozložit stroj</span><input type="range" min="0" max="1" step="0.02" value="${st.ex}" data-g3ex></label>` : ''}</div>
 <p class="note">${sub(def.note || '')} <span class="g3hint">Tažením otáčíte, kliknutím na díl zjistíte, co to je. Tlačítko ⛶ otevře podrobnou prohlídku s průvodcem, řezem a rozložením.</span></p></div>`;
   const box = host.querySelector('.g3c'), scene = new T3D.Scene(); scene.environment = G3.env; scene.environmentIntensity = 0.55;
-  scene.add(new T3D.HemisphereLight(0xffffff, 0x8894a0, 0.9)); const dl = new T3D.DirectionalLight(0xffffff, 1.9); dl.position.set(5, 7, 8); scene.add(dl);
+  const hl = new T3D.HemisphereLight(0xffffff, 0x8894a0, 0.9); scene.add(hl); const dl = new T3D.DirectionalLight(0xffffff, 1.9); dl.position.set(5, 7, 8); scene.add(dl);
   const cam = new T3D.PerspectiveCamera(32, 1.4, 0.1, 100), tg = def.tgt || [0, 0, 0]; cam.position.set(...def.cam);
   G3.r.domElement.setAttribute('aria-label', def.aria || 'Trojrozměrný model'); G3.r.domElement.setAttribute('role', 'img'); box.prepend(G3.r.domElement);
   const ctl = new T3D.OrbitControls(cam, G3.r.domElement); ctl.target.set(...tg); ctl.enableZoom = false; ctl.enablePan = false; ctl.minDistance = 3; ctl.maxDistance = 30; ctl.update(); G3.r.domElement.style.touchAction = 'pan-y';
   const root = new T3D.Group(); scene.add(root);
-  const v = G3.v = { host, box, def, st, scene, cam, ctl, root, dirty: true, t: 0, play: true, hid: new Set(), mode: 'all', dl, info: host.querySelector('.g3info') };
-  v.api = def.build(root, st, v); v.caps = g3Caps(root); g3Ground(v); G3.r.clippingPlanes = []; G3.r.shadowMap.enabled = false; document.documentElement.classList.remove('g3lock'); g3Apply(v); ctl.addEventListener('change', () => { v.dirty = true; g3Kick(); });
+  const v = G3.v = { host, box, def, st, scene, cam, ctl, root, dirty: true, t: 0, play: true, hid: new Set(), mode: 'all', dl, hl, info: host.querySelector('.g3info') };
+  v.api = def.build(root, st, v); v.caps = g3Caps(root); g3Ground(v); if (G3.lite) g3Lite(true); G3.r.clippingPlanes = []; G3.r.shadowMap.enabled = false; document.documentElement.classList.remove('g3lock'); g3Apply(v); ctl.addEventListener('change', () => { v.dirty = true; g3Kick(); });
   G3.vis = true; G3.io.observe(box); G3.ro.observe(box); g3Size(); g3Kick(); return v;
 }
 function g3Apply(v) { if (v.api.apply) v.api.apply(v.st); v.root.traverse(o => { if (o.userData.lbl) o.visible = v.st.lbl && !o.userData.off && !(v.st.hou && v.st.fsh && !v.st.cut && v.st.ex < 0.15); if (o.userData.ex) o.position.z = (o.userData.z0 || 0) + o.userData.ex * v.st.ex; if (o.userData.ey) o.position.y = (o.userData.y0 || 0) + o.userData.ey * v.st.ex; }); if (v.caps) v.caps(v.clip); v.dirty = true; g3Kick(); }
-function g3Size() { const v = G3.v; if (!v) return; const w = v.box.clientWidth, h = v.box.clientHeight; if (!w || !h) return; G3.r.setSize(w, h, false); v.cam.aspect = w / h; v.cam.fov = w / h < 1.15 ? 32 * Math.min(1.5, 1.15 / (w / h)) : 32; v.cam.updateProjectionMatrix(); v.dirty = true; g3Kick(); }
-function g3Kick() { if (!G3.raf && !G3.stop && !G3.wait) { G3.raf = requestAnimationFrame(g3Loop); } }
-/* slabší zařízení: podle doby snímku se sníží rozlišení a vypnou stíny, hlavní vlákno dostane vždy čas na ovládání */
-function g3Pace(ms) { G3.ms = G3.ms ? G3.ms * 0.8 + ms * 0.2 : ms; G3.fc = (G3.fc || 0) + 1; if (G3.fc > 6 && G3.ms > 45 && (G3.q || 0) < 3) { G3.q = (G3.q || 0) + 1; G3.fc = 0; G3.ms = 0; G3.r.setPixelRatio([1, 1, 0.75, 0.5][G3.q]); if (G3.v) { if (G3.v.sh) { G3.v.sh = false; g3Shadow(G3.v, false); } g3Size(); } } return ms > 30 ? Math.min(400, ms * 1.2) : 0; }
+function g3Size(quiet) { const v = G3.v; if (!v) return; const w = v.box.clientWidth, h = v.box.clientHeight; if (!w || !h) return; G3.r.setSize(w, h, false); v.cam.aspect = w / h; v.cam.fov = w / h < 1.15 ? 32 * Math.min(1.5, 1.15 / (w / h)) : 32; v.cam.updateProjectionMatrix(); if (quiet === 1) return; v.dirty = true; g3Kick(); }
+function g3Kick() { if (!G3.raf && !G3.stop ) { G3.raf = requestAnimationFrame(g3Loop); } }
+/* plynulost: 3D běží 30 snímků/s (při otáčení myší 60). Když to grafika nestíhá, rozlišení klesá po malých krocích a po zastavení se vždy dokreslí ostrý snímek. */
+const G3B = () => Math.min(window.devicePixelRatio || 1, 1.5);
+function g3Res(k) { const p = Math.max(0.5, G3B() * k); if (Math.abs((G3.pr || 0) - p) < 0.01) return; G3.pr = p; G3.r.setPixelRatio(p); if (G3.v) g3Size(1); }
+function g3Pace(raf) {
+  if (!(raf > 0 && raf < 1500)) return; if ((G3.skip = (G3.skip || 0) - 1) > 0) return; G3.acc = (G3.acc || 0) + raf; G3.ema = G3.ema ? G3.ema * 0.9 + raf * 0.1 : raf; G3.n = (G3.n || 0) + 1; const k = G3.sc || 1; if (G3.n < 25 && !(G3.acc > 1400 && G3.n > 3)) return; G3.acc = 0;
+  if (G3.ema > 40 && G3.qs !== 'hi') { G3.n = 0; G3.ema = 0; if (G3.v && G3.v.sh) { G3.v.sh = false; g3Shadow(G3.v, false); g3Side(G3.v); return; } if (!G3.lite) { g3Lite(true); g3QS(); return; } if (k > 0.66) { G3.sc = Math.max(0.65, k * 0.88); G3.dn = (G3.dn || 0) + 1; g3QS(); } else if (G3.gap !== 66) G3.gap = 66; }
+  else if (G3.ema < 20 && k < 1 && G3.qs !== 'lo' && G3.n > 300 && (G3.dn || 0) < 5) { G3.n = 0; G3.sc = Math.min(1, k * 1.1); }
+}
+/* kvalita: auto = lehčí materiály a pak rozlišení podle skutečné rychlosti; volba i zjištěná úroveň se pamatují */
+function g3QS() { try { localStorage.setItem('zpo-3d', JSON.stringify({ qs: G3.qs, lite: !!G3.lite, sc: G3.sc || 1, d: Date.now() })); } catch (e) {} }
+function g3QL() { if (G3.qs) return; G3.qs = 'auto'; try { const q = JSON.parse(localStorage.getItem('zpo-3d') || 'null'); if (q) { G3.qs = q.qs || 'auto'; if (G3.qs === 'lo' || (G3.qs === 'auto' && Date.now() - q.d < 6e8)) { G3.lite = !!q.lite; G3.sc = clamp(q.sc || 1, 0.65, 1); } } } catch (e) {} }
+/* lehký materiál sdílí barvy s původním, takže zbarvení podle proudu funguje dál */
+function g3Lm(m) { if (m.userData.lm) return m.userData.lm; const p = new T3D.MeshPhongMaterial({ map: m.map, vertexColors: m.vertexColors, shininess: 12 + 70 * (1 - m.roughness), specular: new T3D.Color(0xffffff).multiplyScalar(0.06 + 0.3 * m.metalness * (1 - m.roughness)) }); p.color = m.color; p.emissive = m.emissive; for (const k of ['opacity', 'transparent', 'depthWrite', 'side', 'emissiveIntensity', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits']) Object.defineProperty(p, k, { get: () => m[k], set: x => { m[k] = x; } }); p.userData = { ...m.userData, om: m }; m.userData.lm = p; return p; }
+function g3Lite(on) { G3.lite = on; const v = G3.v; if (!v) return; const sw = m => { const q = on ? (m.isMeshStandardMaterial ? g3Lm(m) : m) : (m.isMeshPhongMaterial && m.userData.om ? m.userData.om : m); if (q !== m) { q.clippingPlanes = m.clippingPlanes; q.clipIntersection = m.clipIntersection; q.needsUpdate = true; } return q; }; const L = []; v.scene.traverse(o => { if (o.isMesh && !o.userData.cap && !o.userData.hl) L.push(o); }); L.forEach(o => { if (o.material === G3.gh) o.userData.om = sw(o.userData.om); else o.material = sw(o.material); }); v.dl.intensity = on ? 1.7 : 1.9; v.hl.intensity = on ? 1.0 : 0.9; v.dirty = true; g3Kick(); }
+function g3Still() { clearTimeout(G3.st); G3.st = setTimeout(() => { const v = G3.v; if (!v || G3.raf || (G3.sc || 1) >= 1) return; g3Res(1); if (G3.vis || G3.stop) { g3Lbls(v); G3.r.render(v.scene, v.cam); } }, 180); }
 function g3Frame(dt) { const v = G3.v; if (!v) return false; g3FlyStep(v, dt); if (v.ctl.autoRotate) { v.ctl.update(); v.dirty = true; } const run = v.api.frame(dt, v) !== false || !!v.fly || v.ctl.autoRotate || g3Flash(v, dt); if (run || v.dirty) { v.dirty = false; g3Lbls(v); G3.r.render(v.scene, v.cam); if (v.api.info) { const h = v.api.info(v); if (h !== v.ih) v.info.innerHTML = v.ih = h; } } return run; }
 G3.frame = g3Frame;
 function g3Loop(ts) {
   G3.raf = 0; const v = G3.v; if (!v || !v.host.isConnected) { G3.last = 0; if (v) g3Drop(); return; }
-  if ((!G3.vis && !(OB.vis1 && v.host.id === 'sim3-h')) || document.hidden) { G3.last = 0; return; }
+  if ((!G3.vis && !(OB.vis1 && v.host.id === 'sim3-h')) || document.hidden) { G3.last = 0; G3.prev = 0; return; }
+  if (G3.prev) g3Pace(ts - G3.prev); G3.prev = ts;
+  if (G3.last && ts - G3.last < (G3.gap || 30) && !v.fly && !v.pd) { G3.raf = requestAnimationFrame(g3Loop); return; }
   const dt = G3.last ? Math.min(0.2, (ts - G3.last) / 1000) : 0.016; G3.last = ts;
-  const raw = G3.pts && !G3.wd ? ts - G3.pts : 0, t0 = performance.now(), more = g3Frame(dt), w = g3Pace(Math.max(performance.now() - t0, raw < 1000 ? raw : 0)); G3.pts = more ? ts : 0; G3.wd = w; if (!more) G3.last = 0; else if (w) { G3.wait = setTimeout(() => { G3.wait = 0; g3Kick(); }, w); } else g3Kick();
+  g3Res(G3.sc || 1); const more = g3Frame(dt); if (more) g3Kick(); else { G3.last = 0; G3.prev = 0; g3Still(); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) g3Kick(); });
 document.addEventListener('click', e => {

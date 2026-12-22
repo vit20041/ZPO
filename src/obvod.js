@@ -227,12 +227,12 @@ m_link(st, R, i) {
 
 /* ---------- vykreslení a přehrávání ---------- */
 function obDraw(i, force) {
-  const box = $('#obv'); if (!box || box.hidden || !RES) return; const now = performance.now(), pl = obPl(); OB.dt = OB.i >= 0 && pl && pl.play ? Math.min(0.1, (now - OB.last) / 1000) : 0; if (!force && now - OB.last < 45 && pl && pl.play) return; OB.last = now; OB.i = i;
+  const box = $('#obv'); if (!box || box.hidden || !RES) return; if (!force && OB.vis1 === false) { OB.i = i; return; } const now = performance.now(), pl = obPl(); OB.dt = OB.i >= 0 && pl && pl.play ? Math.min(0.1, (now - OB.last) / 1000) : 0; if (!force && now - OB.last < 45 && pl && pl.play) return; OB.last = now; OB.i = i;
   const f = OBS[tab]; if (!f) return; let s; try { s = f(S[tab], RES, i); } catch (e) { OB.err = String(e.stack || e); return; }
-  $('#obv-s').innerHTML = figSub(`<svg viewBox="0 0 ${s.W} ${s.H}" role="img" aria-label="${s.cap}"><defs><marker id="oba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="obn"/></marker><marker id="obat" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10z" class="obn"/></marker></defs>${s.g}</svg>`);
+  setHTML($('#obv-s'), figSub(`<svg viewBox="0 0 ${s.W} ${s.H}" role="img" aria-label="${s.cap}"><defs><marker id="oba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="obn"/></marker><marker id="obat" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0L10 5L0 10z" class="obn"/></marker></defs>${s.g}</svg>`));
   if ($('#obv-t').textContent !== s.cap) $('#obv-t').textContent = s.cap;
-  $('#obv-q').innerHTML = s.q.map(([a, b, c]) => `<div><dt>${sub(a.replace(/_1σ/g, '_(1σ)'))}</dt><dd><b>${b}</b><small>${sub(c)}</small></dd></div>`).join('');
-  $('#obv-f').innerHTML = s.f ? '<h3>Tok výkonu právě teď</h3>' + flowSVG(s.f, s.fu || ['kW', 1]) : '';
+  setHTML($('#obv-q'), s.q.map(([a, b, c]) => `<div><dt>${sub(a.replace(/_1σ/g, '_(1σ)'))}</dt><dd><b>${b}</b><small>${sub(c)}</small></dd></div>`).join(''));
+  setHTML($('#obv-f'), s.f ? '<h3>Tok výkonu právě teď</h3>' + flowSVG(s.f, s.fu || ['kW', 1]) : '');
   const m = $('#obv-m'), xu = mod().xuOf ? mod().xuOf(S[tab]) : (mod().xu || 's'); if (m) m.textContent = `${xu === '°' ? 'φ' : 't'} = ${fmt(RES.t[i], xu === 's' ? 2 : 1)} ${xu}`; const r = $('#obv-r'), T = RES.t; if (r && document.activeElement !== r) r.value = 1000 * (T[i] - T[0]) / (lastOf(T) - T[0]);
 }
 const obPl = () => G3.v && G3.v.host.id === 'sim3-h' ? G3.v : OB.pl;
@@ -240,7 +240,7 @@ function obBtn() { const p = obPl(), b = $('#obv-p'); if (b) b.textContent = p &
 /* nový běh: schéma se ukáže a přehraje od začátku */
 function obRun() { const box = $('#obv'); if (!box) return; box.hidden = !OBS[tab]; OB.off = {}; OB.i = -1; OB.pl = $('#sim3').hidden || !G3.v ? { t: 0, play: true, own: true } : null; if (matchMedia('(prefers-reduced-motion: reduce)').matches && obPl()) obPl().play = false; obBtn(); obDraw(0, true); if (OB.pl) obKick(); }
 function obKick() { if (!OB.raf && !G3.stop) OB.raf = requestAnimationFrame(obLoop); }
-function obStep(dt) { const p = OB.pl; if (!p || !RES) return false; if (p.play) { p.t += dt * OB.sp / 12; if (p.t > 1) { if (tab === 'men' && S.men.mode !== 'link' && !(S.men.mode === 'rec' && S.men.r_ts < S.men.r_tEnd)) p.t %= 1; else { p.t = 1; p.play = false; obBtn(); } } const T = RES.t; setCursor(bis(T, T[0] + (lastOf(T) - T[0]) * p.t)); } return p.play; }
+function obStep(dt) { const p = OB.pl; if (!p || !RES) return false; if (p.play) { p.t += dt * OB.sp / 12; if (p.t > 1) { if (tab === 'men' && S.men.mode !== 'link' && !(S.men.mode === 'rec' && S.men.r_ts < S.men.r_tEnd)) p.t %= 1; else { p.t = 1; p.play = false; obBtn(); } } const T = RES.t, q = performance.now(), i = bis(T, T[0] + (lastOf(T) - T[0]) * p.t); if (q - (OB.tk || 0) > 60) { OB.tk = q; setCursor(i, 1); } else if (q - (OB.tx || 0) > 130) { OB.tx = q; cursor = i; xySeen() && drawXYmain(); } } return p.play; }
 function obLoop(ts) { OB.raf = 0; if (!OB.pl || !OBS[tab] || !OB.vis1 || document.hidden) { OB.lt = 0; return; } const dt = OB.lt ? Math.min(0.05, (ts - OB.lt) / 1000) : 0.016; OB.lt = ts; if (obStep(dt)) obKick(); else OB.lt = 0; }
 { const io = new IntersectionObserver(es => { OB.vis1 = es[es.length - 1].isIntersecting; if (OB.vis1) { if (OB.pl) obKick(); else g3Kick(); } }); setTimeout(() => { if ($('#obv')) io.observe($('#obv')); }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && OB.pl) obKick(); });

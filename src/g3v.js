@@ -73,7 +73,7 @@ const g3Pole = () => ({ key: 'pole', cam: [3.3, 4.2, 10], aria: 'Trojrozměrný 
 function g3Play(v, dt, dur = 9) {
   const R = RES; if (!R || !R.t.length) return 0;
   if (v.play) { v.t += dt * OB.sp / dur; if (v.t > 1) { v.t = v.loop ? v.t % 1 : 1; if (!v.loop) { v.play = false; g3PBtn(v); } } }
-  const T = R.t, t = T[0] + (lastOf(T) - T[0]) * v.t, i = bis(T, t); if (v.play || v.seek) { v.cn = (v.cn || 0) + 1; if (v.seek || v.cn % 3 === 0) setCursor(i); v.seek = false; }
+  const T = R.t, t = T[0] + (lastOf(T) - T[0]) * v.t, i = bis(T, t); if (v.seek) { setCursor(i); v.seek = false; } else if (v.play && !v.full) { v.cn = (v.cn || 0) + 1; if (v.cn % 2 === 0) setCursor(i, 1); else if (v.cn % 4 === 1) xySeen() && drawXYmain(); } else if (v.play) cursor = i;
   const s = v.host.querySelector('[data-g3t]'), m = v.host.querySelector('.g3tm'), xu = mod().xuOf ? mod().xuOf(S[tab]) : (mod().xu || 's'); if (s && document.activeElement !== s) s.value = v.t * 1000; if (m) m.textContent = `${xu === '°' ? 'φ' : 't'} = ${fmt(T[i], xu === 's' ? 2 : 0)} ${xu}`;
   return i;
 }

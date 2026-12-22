@@ -448,7 +448,7 @@ function labLoop(ts) {
   if (tab !== 'lab' || !L || !$('#lb-inside')) { labLast = 0; return; }
   const dt = labLast ? Math.min(0.05, (ts - labLast) / 1000) : 0; labLast = ts;
   if (LAB.run && dt > 0) { labAdvance(dt * LAB.sp); labScnTick(); }
-  labDraw();
+  if (ts - (L.dts || 0) > 38) { L.dts = ts; labDraw(); }
   labRaf = requestAnimationFrame(labLoop);
 }
 function labStartLoop() { if (!labRaf) { labLast = 0; labRaf = requestAnimationFrame(labLoop); } }
