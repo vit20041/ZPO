@@ -1,5 +1,5 @@
 /* ===== Laboratoř: stroj simulovaný živě, motor i generátor ===== */
-const LAB = { m: 'am', gen: false, sp: 0.2, J: 1, load: 0, lt: 'react', run: true, ideal: false };
+const LAB = { m: 'am', gen: false, sp: 0.2, J: 1, load: 0, lt: 'react', run: true, ideal: false, pol: 2 };
 const LAB_AM = { src: 'sit', on: false, yd: 'D', rev: false, dcb: false, Rp: 0, fset: 50, ramp: 25 };
 const LAB_DC = { mode: 'u', on: false, U: 440, Rp: 0, kf: 100, nset: 1500, Imax: 200 };
 const LAB_SM = { on: false, exc: false, Ui: 1.2 };
@@ -15,7 +15,7 @@ const lsub = s => String(s).replace(/([A-Za-zΦΩβ])_([A-Za-z0-9]+)/g, '$1<tspa
 function labInit() {
   const NB = 1500;
   if (LAB.m === 'am') {
-    const P = { ...MODS.am.def }; P.J = MODS.am.def.J * LAB.J;
+    const P = { ...MODS.am.def }; imSetPoles(P, LAB.pol); P.J *= LAB.J;
     L = { m: 'am', P, d: imDerived(P), s: new Float64Array(5), th: 0, f: 0, MN: P.MN };
   } else if (LAB.m === 'dc') {
     const P = { ...MODS.dc.def, mode: 'casc' }; P.J = MODS.dc.def.J * LAB.J; Object.assign(P, MODS.dc.autotune(P));
@@ -23,7 +23,7 @@ function labInit() {
     L = { m: 'dc', P, d, s: new Float64Array(4), nr: 0, MN: d.MN, ci: mkPI(P.Kpi, P.Tii / 1e3), cw: mkPI(P.Kpw, P.Tiw / 1e3) };
     L.s[2] = LAB.gen ? 0 : d.ifN;                                          /* motor nabuzený; dynamo začíná bez buzení */
   } else {
-    const P = { U: 1, Xd: 1.0, Xq: 0.7, TN: 1.5 * LAB.J, MD: 1.5, sD: 0.3, f: 50, pp: 2 };
+    const P = { U: 1, Xd: 1.0, Xq: 0.7, TN: 1.5 * LAB.J, MD: 1.5, sD: 0.3, f: 50, pp: LAB.pol };
     L = { m: 'sm', P, s: new Float64Array(1), nu: 0, MN: 1, ws: TAU * P.f / P.pp };
   }
   Object.assign(L, { gen: LAB.gen, t: 0, thv: 0, fang: 0, fmag: 0, NB, bi: 0, bn: 0, nextS: 0, Mp: 0 });
@@ -267,7 +267,7 @@ function labBench() {
     if (G.exc === 'cizi') g += sBox(8, 196, 96, 84, 'Budicí zdroj', 'U_f = ' + Math.round(L.P.UfN * G.kf / 100) + ' V') + sW('M104 214H250M104 268H250') + sCoilV(250, 214, 54) + sT(262, 236, 'budicí vinutí', 'start', 'lsb') + sT(262, 254, 'I_f = 0 A', 'start', 'ls', 'lab-if');
     else g += sDot(290, 62) + sDot(270, 124) + sW('M290 62V214H232M180 214H140') + sRes(180, 214, 52, 'R_reg', G.Rreg + ' Ω', false) + sCoilV(140, 214, 54) + sW('M140 268H270V124') + sT(150, 290, 'derivační budicí vinutí', 'start', 'lsb') + sT(20, 236, 'I_f = 0 A', 'start', 'ls', 'lab-if') + sT(20, 254, 'samobuzení', 'start');
   } else {
-    const ys = [52, 78, 104], src = sm ? ['Síť', 'tvrdá, 50 Hz'] : gen ? ['Síť', '400 V, 50 Hz'] : A.dcb ? ['Ss zdroj', 'brzdění 40 V'] : A.src === 'sit' ? ['Síť', '400 V, 50 Hz'] : ['Měnič', 'f = ' + fmt(L.f || 0, 0) + ' Hz'];
+    const ys = [52, 78, 104], src = sm ? ['Síť', 'tvrdá, 50 Hz'] : gen ? ['Síť', '400 V, 50 Hz'] : A.dcb ? ['Ss zdroj', '60 V: + na L1, − na L2 a L3'] : A.src === 'sit' ? ['Síť', '400 V, 50 Hz'] : ['Měnič', 'f = ' + fmt(L.f || 0, 0) + ' Hz'];
     g += sBox(8, 30, 92, 96, src[0], src[1], 'lab-srcv');
     const on = sm ? (gen ? G_SM.on : LAB_SM.on) : gen ? G_AM.on : A.on, rev = !gen && !sm && A.rev;
     ys.forEach((y, k) => { g += sT(104, y - 5, 'L' + (k + 1), 'start', 'lsb') + sW(`M100 ${y}H132M160 ${y}H178`) + sKnife(132, y, on); });
@@ -373,7 +373,7 @@ function renderLab(el) {
 <label>Stroj<select id="lb-m">${[['am', 'asynchronní 400 V'], ['dc', 'stejnosměrný 440 V'], ['sm', 'synchronní s vyniklými póly'], ['tr', 'transformátor']].map(([k, t]) => `<option value="${k}"${L.m === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
 <label>Režim<span class="seg">${[['mot', 'motor'], ['gen', L.m === 'dc' ? 'dynamo' : 'generátor']].map(([k, t]) => `<button type="button" data-lgen="${k}" aria-pressed="${(k === 'gen') === L.gen}">${t}</button>`).join('')}</span></label>
 <label>Zpomalení<select id="lb-sp">${[[1, 'skutečný čas'], [0.5, '2×'], [0.2, '5×'], [0.1, '10×'], [0.05, '20×'], [0.02, '50×'], [0.01, '100×'], [0.005, '200×'], [0.002, '500×']].map(([v, t]) => `<option value="${v}"${+v === LAB.sp ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-<label>Setrvačnost<select id="lb-J">${[0.5, 1, 2, 4].map(v => `<option value="${v}"${v === LAB.J ? ' selected' : ''}>${fmt(v, 1)}× J</option>`).join('')}</select></label>
+${L.m === 'dc' ? '' : `<label>Počet pólů<select id="lb-pol">${[1, 2, 3, 4].map(p => `<option value="${p}"${p === LAB.pol ? ' selected' : ''}>2p = ${2 * p} (${fmt(3000 / p, 0)} ot/min)</option>`).join('')}</select></label>`}<label>Setrvačnost<select id="lb-J">${[0.5, 1, 2, 4].map(v => `<option value="${v}"${v === LAB.J ? ' selected' : ''}>${fmt(v, 1)}× J</option>`).join('')}</select></label>
 <span class="lrun"><button type="button" class="btn big" id="lb-go">${LAB.run ? '❚❚ Pozastavit' : '▶ Pokračovat'}</button><button type="button" class="btn" id="lb-re">↺ Znovu (stroj v klidu)</button></span>
 </div>
 <div id="lb-scnp" class="lgrp lscnp">${labScnHTML()}</div>
@@ -512,6 +512,7 @@ document.addEventListener('change', e => {
   if (id === 'lb-m') { SCN = null; LAB.m = e.target.value; L = null; renderLab($('#cards')); }
   else if (id === 'lb-ideal') { LAB.ideal = e.target.checked; labLogAdd(LAB.ideal ? 'mechanické ztráty zanedbány' : 'mechanické ztráty se počítají'); }
   else if (id === 'lb-sp') LAB.sp = +e.target.value;
+  else if (id === 'lb-pol') { LAB.pol = +e.target.value; SCN = null; L = null; renderLab($('#cards')); labLogAdd('stroj 2p = ' + 2 * LAB.pol + ' (začíná se znovu)'); }
   else if (id === 'lb-J') { LAB.J = +e.target.value; L = null; renderLab($('#cards')); labLogAdd('setrvačnost ' + fmt(LAB.J, 1) + '× (začíná se znovu)'); }
 });
 window.addEventListener('resize', () => { if (tab === 'lab' && L) labChart(); });

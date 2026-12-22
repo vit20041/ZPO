@@ -1,13 +1,13 @@
 /* ===== 3D: jednotlivé pohledy (laboratoř, točivé pole, transformátor, simulace v kapitolách) ===== */
-const g3Off = [['cut', 'řez statorem', true], ['hou', 'kostra', false]];
-const G3VC = [5, 3.9, 9.5];
+const g3Off = [['cut', 'řez statorem', true], ['hou', 'kostra', true], ['fsh', 'přední štít', false]];
+const G3VC = [5.6, 4.3, 10.8];
 /* ---------- laboratoř ---------- */
 function g3LabAC(kind) {
   return { key: 'lab-' + kind, cam: G3VC, ex: true, aria: 'Trojrozměrný model stroje v laboratoři',
     opts: [...g3Off, ...(kind === 'am' ? [['cage', 'průhledné železo rotoru', false]] : []), ['fld', 'pole v mezeře, póly', true], ['phc', 'barvit podle fází (jinak podle proudu)', false]],
     note: kind === 'am' ? 'Stejný výpočet jako řez a přístroje. Vodiče svítí podle okamžitého proudu: červeně teče k vám, modře od vás. V tyčích klece vidíte indukované proudy s kmitočtem f_2 = s·f_1; zapněte „průhledné železo rotoru“ a zpomalte aspoň 50×.' : 'Póly rotoru budí stejnosměrný proud přivedený přes kroužky. Točí se stejně rychle jako pole statoru (písmena N/S po obvodu) a natočení mezi nimi je zátěžný úhel β/p. V pólových nástavcích jsou tyče tlumiče.',
     build(g, st) {
-      const S = g3ACStator(g), R = kind === 'am' ? g3Cage(g) : g3Salient(g); R.r.userData.ex = 4.6;
+      const pp = L.P.pp, S = g3ACStator(g, pp), R = kind === 'am' ? g3Cage(g) : g3Salient(g, pp); R.r.userData.ex = 4.6;
       return { apply(s) { S.apply(s); if (R.apply) R.apply(s); }, frame(dt, v) { const q = g3LabState(); if (!q) return false; S.set(q.ph, q.B, q.fa, q.mag, v.st); if (kind === 'am') R.set(L.thv, q.bar); else R.set(L.thv, q.exc); return LAB.run; },
         info: () => kind === 'am' ? `n = <b>${fmt(L.meas.n, 0)}</b> ot/min<br>skluz <b>${fmt(L.meas.x2, 1)}</b> %` : `n = <b>${fmt(L.meas.n, 0)}</b> ot/min<br>β = <b>${fmt(L.meas.b, 0)}</b>°` };
     } };
@@ -24,7 +24,7 @@ function g3LabState() {
   const n1 = iNorm('s3', Math.hypot(...iv), 1), fa = on ? pp * L.fang : pp * L.thv, mag = on ? 1 : exc ? Math.min(1, S.Ui * L.nu) : 0;
   return { ph: { a: iv[0] / n1, b: (-iv[0] / 2 + SQ3 / 2 * iv[1]) / n1, c: (-iv[0] / 2 - SQ3 / 2 * iv[1]) / n1 }, B: th => -mag * Math.cos(pp * th - fa), fa: fa / pp, mag, exc: exc ? 1 : 0 };
 }
-const g3LabDC = { key: 'lab-dc', cam: [5, 3.4, 9], tgt: [0, 0, 0.5], ex: true, aria: 'Trojrozměrný model stejnosměrného stroje', opts: [['cut', 'řez jhem', true], ['fld', 'pole v mezeře', true]],
+const g3LabDC = { key: 'lab-dc', cam: [5, 3.4, 9], tgt: [0, 0, 0.5], ex: true, aria: 'Trojrozměrný model stejnosměrného stroje', opts: [['cut', 'řez jhem', true], ['fld', 'pole v mezeře', true], ['kmp', 'kompenzační vinutí', true]],
   note: 'Vodiče pod pólem N vedou proud jedním směrem, pod S opačným, i když se kotva točí: přepínají je lamely komutátoru pod kartáči (zlatě svítí právě komutující). Bílá šipka je směr výsledného pole; proud kotvy ho stáčí (reakce kotvy).',
   build(g) { const D = g3DC(g); D.R.userData.ex = 4.6; return { apply: D.apply, frame(dt, v) { const s = L.s, d = L.d, flux = (L.gen ? xiSat(d, s[2]) : d.xiN * s[2] / d.ifN) / d.xiN; D.set({ th: L.thv, ia: clamp(s[0] / (1.2 * L.P.IN), -1.6, 1.6), iff: flux }, v.st); return LAB.run; }, info: () => `n = <b>${fmt(L.meas.n, 0)}</b> ot/min<br>I_a = <b>${fmt(L.s[0], 0)}</b> A`.replace('I_a', 'I<sub>a</sub>') }; } };
 function g3Lab() { const h = $('#lb-3d'); if (h && L) g3Mount(h, L.m === 'dc' ? g3LabDC : g3LabAC(L.m)); }
@@ -80,12 +80,14 @@ function g3Turn(n, dur = 9, max = 0.9) { const T = RES.t, N = n.length, a = new 
 const g3Slow = (s, x = 'otáčení') => s > 1.5 ? `<br>${x} zpomaleno ${fmt(s, 0)}×` : '';
 const g3PhV = (A, th) => ({ a: A * Math.cos(th), b: A * Math.cos(th - g3TAU / 3), c: A * Math.cos(th + g3TAU / 3) });
 
-const g3SimAM = { key: 's-am', pb: true, ex: true, cam: G3VC, aria: 'Asynchronní motor přehrávající simulaci', opts: [...g3Off, ['cage', 'průhledné železo rotoru', false], ['fld', 'pole v mezeře, póly', true], ['phc', 'barvit podle fází', true]],
-  note: 'Přehrává vypočtený běh: otáčky rotoru, otáčky pole a velikost proudu jsou ze simulace, ukazatel v grafech jede současně. Rozložení proudů je kvalitativní; okamžité hodnoty počítá laboratoř.',
-  build(g) { const St = g3ACStator(g), R = g3Cage(g); R.r.userData.ex = 4.6; let q = null; const prep = () => { const R0 = RES, mx = Math.max(1, amaxS(R0.nsync.map(Math.abs)), amaxS(R0.n.map(Math.abs))), f = g3Turn(R0.nsync.map((x, i) => Math.abs(x) + Math.abs(R0.n[i]) > 0 ? x : 0)), T = R0.t, th = new Float64Array(T.length); for (let i = 1; i < T.length; i++) th[i] = th[i - 1] + R0.n[i] / 60 * g3TAU * (T[i] - T[i - 1]) * f.k; q = { R0, f: f.a, th, mx, slow: f.slow, im: Math.max(1e-6, amaxS(R0.imag)), ps: Math.max(1e-6, amaxS(R0.psi1)) }; };
-    return { apply(s) { St.apply(s); R.apply(s); }, frame(dt, v) { if (!RES) return false; if (!q || q.R0 !== RES) prep(); const i = v.i = g3Play(v, dt), sl = clamp((RES.nsync[i] - RES.n[i]) / q.mx * 4, -1, 1), fe = 2 * q.f[i], mg = RES.psi1[i] / q.ps, A = RES.imag[i] / q.im; St.set(g3PhV(Math.max(0.15 * (A > 0.01), A), fe + 1.1 * (1 - 0.6 * Math.abs(sl))), th => -mg * Math.cos(2 * th - fe), fe / 2, mg, v.st); R.set(q.th[i], th => sl * mg * Math.cos(2 * th - fe)); return v.play; },
-      info: v => `n = <b>${fmt(RES.n[v.i || 0], 0)}</b> ot/min<br>pole <b>${fmt(RES.nsync[v.i || 0], 0)}</b> ot/min${q ? g3Slow(q.slow) : ''}` }; } };
-const g3SimDC = ser => ({ key: ser ? 's-ser' : 's-dc', pb: true, ex: true, cam: [5, 3.4, 9], tgt: [0, 0, 0.5], aria: 'Stejnosměrný motor přehrávající simulaci', opts: [['cut', 'řez jhem', true], ['fld', 'pole v mezeře', true]],
+const g3SimAM = () => { const pp = S.am.pp in POLF ? S.am.pp : 2; return { key: 's-am' + (pp === 2 ? '' : pp), pb: true, ex: true, cam: G3VC, aria: 'Asynchronní motor přehrávající simulaci', opts: [...g3Off, ['cage', 'průhledné železo rotoru', false], ['fld', 'pole v mezeře, póly', true], ['phc', 'barvit podle fází', true]],
+  note: `Vinutí je nakreslené pro 2p = ${2 * pp}: ${g3Q1(pp)} drážek, q = ${g3Q1(pp) / 6 / pp}, cívka má krok ${g3Q1(pp) / 2 / pp} drážek. Přehrává vypočtený běh, ukazatel v grafech jede současně. Při brzdění stejnosměrným proudem ukazuje skutečné okamžité proudy fází (+I, −I/2, −I/2 nebo +I, −I, 0) a stojící pole; při střídavém napájení je kmitání zpomalené.`,
+  build(g) { const St = g3ACStator(g, pp), R = g3Cage(g); R.r.userData.ex = 4.6; let q = null; const prep = () => { const R0 = RES, mx = Math.max(1, amaxS(R0.nsync.map(Math.abs)), amaxS(R0.n.map(Math.abs))), f = g3Turn(R0.nsync.map((x, i) => Math.abs(x) + Math.abs(R0.n[i]) > 0 ? x : 0)), T = R0.t, th = new Float64Array(T.length); for (let i = 1; i < T.length; i++) th[i] = th[i - 1] + R0.n[i] / 60 * g3TAU * (T[i] - T[i - 1]) * f.k; q = { R0, f: f.a, th, mx, slow: f.slow, im: Math.max(1e-6, amaxS(R0.imag)), ps: Math.max(1e-6, amaxS(R0.psi1)) }; };
+    return { apply(s) { St.apply(s); R.apply(s); }, frame(dt, v) { if (!RES || !RES.nsync) return false; if (!q || q.R0 !== RES) prep(); const i = v.i = g3Play(v, dt), sl = clamp((RES.nsync[i] - RES.n[i]) / q.mx * 4, -1, 1), dcb = S.am.mode === 'dol' && S.am.brk === 'dcb' && RES.t[i] >= S.am.tb, fe = dcb ? RES.fa[i] : pp * q.f[i], mg = RES.psi1[i] / q.ps, A = RES.imag[i] / q.im;
+      let ph = g3PhV(Math.max(0.15 * (A > 0.01), A), fe + 1.1 * (1 - 0.6 * Math.abs(sl))); if (dcb) { const a = RES.ial[i], b = RES.ibe[i], m = Math.max(1e-6, Math.hypot(a, b)); ph = { a: a / m, b: (-a / 2 + SQ3 / 2 * b) / m, c: (-a / 2 - SQ3 / 2 * b) / m }; }
+      St.set(ph, th => -mg * Math.cos(pp * th - fe), fe / pp, dcb ? 1 : mg, v.st); R.set(q.th[i], th => sl * Math.max(mg, dcb ? 0.6 : 0) * Math.cos(pp * th - fe)); return v.play; },
+      info: v => { const i = v.i || 0; return `n = <b>${fmt(RES.n[i], 0)}</b> ot/min<br>pole <b>${fmt(RES.nsync[i], 0)}</b> ot/min${S.am.mode === 'dol' && S.am.brk === 'dcb' && RES.t[i] >= S.am.tb ? ' (stojí)' : ''}${q ? g3Slow(q.slow) : ''}`; } }; } }; };
+const g3SimDC = ser => ({ key: ser ? 's-ser' : 's-dc', pb: true, ex: true, cam: [5, 3.4, 9], tgt: [0, 0, 0.5], aria: 'Stejnosměrný motor přehrávající simulaci', opts: [['cut', 'řez jhem', true], ['fld', 'pole v mezeře', true], ['kmp', 'kompenzační vinutí', true]],
   note: ser ? 'Budicí vinutí je v sérii s kotvou: s proudem slábne i pole. Přehrává vypočtený běh, ukazatel v grafech jede současně.' : 'Přehrává vypočtený běh: proud kotvy (barva vodičů), tok (pole v mezeře) i otáčky jsou ze simulace, ukazatel v grafech jede současně.',
   build(g) { const D = g3DC(g, ser); D.R.userData.ex = 4.6; let q = null; return { apply: D.apply, frame(dt, v) { if (!RES) return false; if (!q || q.R0 !== RES) { const I = ser ? RES.i : RES.iq, f = g3Turn(RES.n); q = { R0: RES, I, im: Math.max(1e-6, amax(I)), xm: Math.max(1e-6, amax(RES.xi)), f }; } const i = v.i = g3Play(v, dt); D.set({ th: q.f.a[i], ia: q.I[i] / q.im, iff: RES.xi[i] / q.xm }, v.st); return v.play; }, info: v => q ? `n = <b>${fmt(RES.n[v.i || 0], 0)}</b> ot/min<br>i = <b>${fmt(q.I[v.i || 0], 0)}</b> A${g3Slow(q.f.slow)}` : '' }; } });
 const g3SimSM = { key: 's-sm', pb: true, ex: true, cam: G3VC, aria: 'Synchronní motor přehrávající simulaci', opts: [...g3Off, ['fld', 'pole v mezeře, póly', true], ['phc', 'barvit podle fází', false]],
@@ -137,7 +139,7 @@ const g3SimTH = { key: 's-th', pb: true, cam: [5.8, 4.4, 11], aria: 'Oteplení m
 function g3SimDef() {
   const st = S[tab]; if (!st) return null;
   if (tab === 'mech') return g3SimME(st.a ? 'zdvih' : { 0: 'pas', 1: 'kal', 2: 'vent', '-1': 'nav' }[+st.k]);
-  if (tab === 'tep') return g3SimTH; if (tab === 'dc') return g3SimDC(false); if (tab === 'ser') return g3SimDC(true); if (tab === 'am') return g3SimAM; if (tab === 'sm') return g3SimSM;
+  if (tab === 'tep') return g3SimTH; if (tab === 'dc') return g3SimDC(false); if (tab === 'ser') return g3SimDC(true); if (tab === 'am') return g3SimAM(); if (tab === 'sm') return g3SimSM;
   if (tab === 'spec') return st.mode === 'pm' ? g3SimPM : st.mode === 'step' ? g3SimST : g3SimSR; return null;
 }
 function g3Sim() {

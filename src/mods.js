@@ -251,6 +251,7 @@ MODS.dc = {
       { id: 'fw', type: 'chk', l: 'Odbuzování přes rekonstrukci u_i' }, { id: 'Uist', l: 'Žádané u_i* (začátek odbuzování)', u: 'V' }] },
     { g: 'Regulátor proudu R_iq', m: 'casc', tunes: [['OM', 'Nastavit podle OM']], rows: [{ id: 'Kpi', l: 'Zesílení K_P', u: 'V/A' }, { id: 'Tii', l: 'Integrační konstanta T_I', u: 'ms', h: '0 = bez I složky' }] },
     { g: 'Regulátor rychlosti R_Ω', m: 'casc', tunes: [['SO', 'Nastavit podle SO']], rows: [{ id: 'Kpw', l: 'Zesílení K_P', u: 'A·s/rad' }, { id: 'Tiw', l: 'Integrační konstanta T_I', u: 'ms', h: '0 = jen P (Ziegler–Nichols)' }, { id: 'Tfw', l: 'Filtr měření rychlosti T_fω', u: 'ms' }] },
+    { g: 'Počet pólů', m: 'dol uf ufw foc', rows: [{ id: 'pol', type: 'sel', opts: [['1', '2p = 2 (3000 ot/min)'], ['2', '2p = 4 (1500 ot/min)'], ['3', '2p = 6 (1000 ot/min)'], ['4', '2p = 8 (750 ot/min)']] }] },
     { g: 'Motor', der: 1, rows: [{ id: 'UN', l: 'Jmenovité napětí kotvy U_N', u: 'V' }, { id: 'IN', l: 'Jmenovitý proud I_N', u: 'A' }, { id: 'nN', l: 'Jmenovité otáčky n_N', u: 'ot/min' },
       { id: 'Rd', l: 'Odpor kotvy R_d', u: 'Ω' }, { id: 'Ld', l: 'Indukčnost kotvy L_d', u: 'mH' }, { id: 'J', l: 'Moment setrvačnosti J_c', u: 'kg·m²' },
       { id: 'UfN', l: 'Jmenovité budicí napětí U_fN', u: 'V' }, { id: 'Rf', l: 'Odpor buzení R_f', u: 'Ω' }, { id: 'Lf', l: 'Indukčnost buzení L_f', u: 'H' }] }
@@ -397,10 +398,10 @@ ${expI('ser:brake', 'Odporové brzdění: po přepnutí se dynamo nabudí, brzd�
 /* ======================= Kap. 9: asynchronní ======================= */
 MODS.am = {
   label: 'Asynchronní', chap: '9', ch: [9], tpl: 'tpl-am', after: root => initTr(root),
-  def: { mode: 'foc', UN: 400, fN: 50, pp: 2, R1: 0.6, R2: 0.5, L1s: 4, L2s: 4, Lh: 120, J: 0.2, B: 0, MN: 61,
+  def: { mode: 'foc', pol: '2', UN: 400, fN: 50, pp: 2, R1: 0.6, R2: 0.5, L1s: 4, L2s: 4, Lh: 120, J: 0.2, B: 0, MN: 61,
     tEnd: 1.8, t1: 0.15, t2: 0.9, f1: 50, f2: 50, n1: 1500, n2: -1500, rampF: 50, ramp: 0, tz1: 0.6, tz2: 99, Mz: 61, load: 'react',
     yd: 0, tp: 0.8, Udc: 600, tmu: 0.1, U0: 8, f2max: 5, Kps: 0.3, Tis: 100, Imax: 50, Mlim: 122, fw: 0, nb: 1500, kR2: 1, encErr: 0, psiN: 0.9, Tfw: 2,
-    brk: 'none', tb: 0.8, Udcb: 40, Rp2: 0, tR: 0.6 },
+    brk: 'none', tb: 0.8, Udcb: 60, dcz: '1', vin: 'D', Rp2: 0, tR: 0.6 },
   autotune: st => { const t = imTune(st); return { Kpc: r3(t.Kpc), Tic: r3(t.Tic), Kpf: r3(t.Kpf), Tif: r3(t.Tif), Kpw: r3(t.Kpw), Tiw: r3(t.Tiw) }; },
   fields: [
     { g: 'Způsob řízení', rows: [{ id: 'mode', type: 'sel', opts: [['dol', 'Přímé připojení na síť'], ['uf', 'Skalární U/f bez zpětné vazby'], ['ufw', 'Skalární s čidlem rychlosti (f₁ = f + f₂)'], ['foc', 'Vektorové řízení s čidlem rychlosti (nepřímé)']] }] },
@@ -409,7 +410,7 @@ MODS.am = {
       { id: 'yd', type: 'chk', l: 'Rozběh hvězda–trojúhelník', m: 'dol' }, { id: 'tp', l: 'Přepnutí Y → D v čase', u: 's', m: 'dol' },
       { id: 'Rp2', l: 'Odpor v rotoru R_p (kroužkový motor)', u: 'Ω', m: 'dol' }, { id: 'tR', l: 'Vyřazení R_p v čase', u: 's', m: 'dol' },
       { id: 'brk', type: 'sel', l: 'Brzdění', m: 'dol', opts: [['none', 'bez brzdění'], ['plug', 'protiproudem (přehození dvou fází)'], ['dcb', 'stejnosměrným proudem']] },
-      { id: 'tb', l: 'Začátek brzdění', u: 's', m: 'dol' }, { id: 'Udcb', l: 'Stejnosměrné napětí pro brzdění', u: 'V', m: 'dol' },
+      { id: 'tb', l: 'Začátek brzdění', u: 's', m: 'dol' }, { id: 'Udcb', l: 'Stejnosměrné napětí mezi svorkami', u: 'V', m: 'dol', h: 'při brzdění' }, { id: 'dcz', type: 'sel', l: 'Připojení při brzdění', m: 'dol', opts: [['1', 'U na +, V a W na − (+I, −I/2, −I/2)'], ['2', 'U na +, V na −, W volná (+I, −I, 0)']] }, { id: 'vin', type: 'sel', l: 'Zapojení vinutí', m: 'dol', opts: [['D', 'trojúhelník'], ['Y', 'hvězda']] },
       { id: 'f1', l: 'Frekvence od t_1', u: 'Hz', m: 'uf' }, { id: 'n1', l: 'Žádaná rychlost od t_1', u: 'ot/min', m: 'ufw foc' },
       { id: 't2', l: 'Čas t_2 – druhý povel', u: 's', m: 'uf ufw foc', h: 'čas za koncem simulace = nenastane' },
       { id: 'f2', l: 'Frekvence od t_2', u: 'Hz', m: 'uf' }, { id: 'n2', l: 'Žádaná rychlost od t_2', u: 'ot/min', m: 'ufw foc' },
@@ -499,7 +500,7 @@ ${expI('am:dol', 'Přímé připojení: špička proudu, kmity momentu i záporn
 ${expI('am:yd', 'Hvězda–trojúhelník: proud i moment na třetinu, při přepnutí ráz. Zkuste přepnout dřív (0,3 s).')}
 ${expI('am:rp2', 'Kroužkový motor s R<sub>p</sub> = X<sub>1σ</sub> + X<sub>2σ</sub> − R<sub>2</sub>: záběrný moment rovný momentu zvratu a menší proud.')}
 ${expI('am:plug', 'Protiproud: proud větší než záběrný; bez odpojení v nule se motor roztočí opačně.')}
-${expI('am:dcb', 'Stejnosměrné brzdění: pole stojí, charakteristika prochází počátkem. Zvyšte napětí na 60 V.')}
+${expI('am:dcb', 'Stejnosměrné brzdění: pole stojí, charakteristika prochází počátkem. Proud vstupuje jednou svorkou a vrací se dvěma. Zkuste i zapojení přes dvě svorky a napětí 90 V.')}
 ${expI('am:uffast', 'Strmá rampa U/f: proudy jako při přímém připojení. Snižujte rampu.')}</ol></div>
 <div><ol class="exp" start="7">
 ${expI('am:uf5', 'Při 5 Hz bez kompenzace R<sub>1</sub> tok klesne na polovinu a motor zátěž neutáhne. Zvyšte U<sub>0</sub> na 8 V a 15 V.')}

@@ -169,16 +169,18 @@ function simIM(P) {
   const cs = mkPI(P.Kps, P.Tis / 1e3), cw = mkPI(P.Kpw, P.Tiw / 1e3), cpsi = mkPI(P.Kpf, P.Tif / 1e3);
   const cd = mkPI(P.Kpc, P.Tic / 1e3), cq = mkPI(P.Kpc, P.Tic / 1e3);
   const tau2c = L2 / (P.kR2 * R2), sigL1c = d.sigL1;
+  let dcy2 = false;                                                       /* brzdění přes dvě svorky: třetí fáze volná, i_c = 0 */
   let R2v = R2;                                                           /* kroužkový motor: R_2 + R_p */
   const Uf = fa => fa === 0 ? 0 : Math.min(uMax, P.U0 + (Um - P.U0) * Math.min(fa, P.fN) / P.fN);
   const R = { t: [], n: [], nsync: [], nref: [], M: [], Mz: [], Mref: [], ia: [], imag: [], psi1: [], psi2: [],
-    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [], ual: [], ube: [], ial: [], ibe: [], P1: [], yd: [] };
+    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [], ual: [], ube: [], ial: [], ibe: [], fa: [], P1: [], yd: [] };
   const fn = (y, o) => {
     const i1a = (L2 * y[0] - Lh * y[2]) / D, i1b = (L2 * y[1] - Lh * y[3]) / D;
     const i2a = (L1 * y[2] - Lh * y[0]) / D, i2b = (L1 * y[3] - Lh * y[1]) / D;
     const ua = inv ? y[5] : uca, ub = inv ? y[6] : ucb, w = pp * y[4];
     o[0] = ua - R1 * i1a; o[1] = ub - R1 * i1b;
     o[2] = -R2v * i2a - w * y[3]; o[3] = -R2v * i2b + w * y[2];
+    if (dcy2) { const e = (o[2] + SQ3 * o[3]) / 2 * Lh / L2, q = (o[0] * SQ3 - o[1]) / 2; o[0] = q * SQ3 / 2 + e / 2; o[1] = -q / 2 + e * SQ3 / 2; }   /* kolmo na osu a−b neteče proud: ψ1⊥ = Lh/L2·ψ2⊥ */
     const Mm = 1.5 * pp * (y[0] * i1b - y[1] * i1a) - P.B * y[4];
     o[4] = (Mm - loadTorque(P.load, M0, y[4], Ws, Mm)) / P.J;
     o[5] = inv ? (uca - y[5]) / tmu : 0; o[6] = inv ? (ucb - y[6]) / tmu : 0;
@@ -194,7 +196,7 @@ function simIM(P) {
       th = wN * (t - P.t1); f1 = on ? P.fN : 0;
       const br = P.brk && P.brk !== 'none' && t >= P.tb;
       if (br && P.brk === 'plug') { uca = kv * Um * Math.cos(th); ucb = -kv * Um * Math.sin(th); f1 = -P.fN; }   /* přehozené dvě fáze */
-      else if (br && P.brk === 'dcb') { uca = P.Udcb; ucb = 0; f1 = 0; }                                          /* stejnosměrné brzdění */
+      else if (br && P.brk === 'dcb') { const y2 = P.dcz === '2'; uca = y2 ? P.Udcb / 2 : 2 / 3 * P.Udcb; ucb = y2 ? -P.Udcb / (2 * SQ3) : 0; f1 = 0; if (y2 && !dcy2) { dcy2 = true; const p2 = (s[2] + SQ3 * s[3]) / 2 * Lh / L2, p1 = (s[0] + SQ3 * s[1]) / 2; s[0] += (p2 - p1) / 2; s[1] += (p2 - p1) * SQ3 / 2; } }                                          /* stejnosměrné brzdění */
       else { uca = on ? kv * Um * Math.cos(th) : 0; ucb = on ? kv * Um * Math.sin(th) : 0; }
     } else if (mode === 'uf') {
       const tgt = t < P.t1 ? 0 : (t < P.t2 ? P.f1 : P.f2);
@@ -248,7 +250,7 @@ function simIM(P) {
       R.umag.push(inv ? Math.hypot(s[5], s[6]) : Math.hypot(uca, ucb)); R.f1.push(f1);
       R.id.push(i1a * ca + i1b * sa); R.iq.push(-i1a * sa + i1b * ca);
       R.idRef.push(mode === 'foc' ? idRef : NaN); R.iqRef.push(mode === 'foc' ? iqRef : NaN); R.R2.push(R2v);
-      { const va = inv ? s[5] : uca, vb = inv ? s[6] : ucb; R.ual.push(va); R.ube.push(vb); R.ial.push(i1a); R.ibe.push(i1b); R.P1.push(1.5 * (va * i1a + vb * i1b)); R.yd.push(lineK < 1 ? 1 : 0); }
+      { const va = inv ? s[5] : uca, vb = inv ? s[6] : ucb; R.ual.push(va); R.ube.push(vb); R.ial.push(i1a); R.ibe.push(i1b); R.fa.push(Math.atan2(s[1], s[0])); R.P1.push(1.5 * (va * i1a + vb * i1b)); R.yd.push(lineK < 1 ? 1 : 0); }
       if (!isFinite(s[0]) || Math.abs(i1a) > 1e6) { bad = true; break; }
     }
     rk4(s, dt, fn, K);
