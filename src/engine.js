@@ -96,8 +96,8 @@ function buildPlots() {
   PL = defs.map(p => ({ ...p, svg: $('#pl-' + p.id), cur: $(`[data-p="${p.id}"] .cur`), lg: $('#lg-' + p.id) }));
   for (const p of PL) {
     const fig = p.svg.parentNode;
-    const mv = e => { if (!RES) return; const r = p.svg.getBoundingClientRect(), x = e.clientX - r.left, T = RES.t, t0 = T[0], te = lastOf(T); setCursor(bis(T, clamp(t0 + (x - M.l) / (r.width - M.l - M.r) * (te - t0), t0, te))); };
-    fig.addEventListener('pointermove', mv); fig.addEventListener('pointerdown', mv); fig.addEventListener('pointerleave', () => setCursor(null));
+    const mv = e => { if (!RES) return; const r = p.svg.getBoundingClientRect(), x = e.clientX - r.left, T = RES.t, t0 = T[0], te = lastOf(T); const q = clamp((x - M.l) / (r.width - M.l - M.r), 0, 1), pl = obPl(); if (pl) { if (pl.play && e.type !== 'pointerdown') return; pl.play = false; pl.t = q; if (!pl.own) { pl.seek = true; pl.dirty = true; g3PBtn(pl); g3Kick(); } obBtn(); } setCursor(bis(T, t0 + q * (te - t0))); };
+    fig.addEventListener('pointermove', mv); fig.addEventListener('pointerdown', mv); fig.addEventListener('pointerleave', () => { if (!obPl()) setCursor(null); });
   }
   plotRO.disconnect(); PL.forEach(p => plotRO.observe(p.svg)); plotRO.observe($('#xy'));
 }

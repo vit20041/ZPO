@@ -437,7 +437,7 @@ MODS.am = {
   presets: [
     { id: 'foc', n: 'Vektorové: rozběh, zátěž, reverzace', s: { mode: 'foc' } },
     { id: 'dol', n: 'Přímé připojení na síť', s: { mode: 'dol', t1: 0.02, tz1: 0.6, tEnd: 1 } },
-    { id: 'yd', n: 'Rozběh hvězda–trojúhelník', s: { mode: 'dol', yd: 1, tp: 0.9, t1: 0.02, Mz: 20, tz1: 0, tEnd: 1.4 } },
+    { id: 'yd', n: 'Rozběh hvězda–trojúhelník', s: { mode: 'dol', yd: 1, tp: 1.3, t1: 0.02, Mz: 5, tz1: 0, tEnd: 1.9 } },
     { id: 'rp2', n: 'Kroužkový motor: M_zab = M_max', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 2.01, tR: 0.6, tz1: 0, Mz: 61, tEnd: 1.2 } },
     { id: 'rp3', n: 'Kroužkový motor: spouštěč se 3 stupni', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 2.01, rst: '3', tz1: 0, Mz: 61, tEnd: 1.2 } },
     { id: 'rpk', n: 'Kroužkový motor bez spouštěče (kroužky nakrátko)', s: { mode: 'dol', t1: 0.02, rot: 'w', Rp2: 0, tz1: 0, Mz: 61, tEnd: 1.2 } },

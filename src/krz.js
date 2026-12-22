@@ -71,7 +71,7 @@ const krLv = (R2, Rp, m) => m > 1 ? rkSt(R2, Rp, m).slice(1, -1).map(x => (x - R
 /* ---------- živé schéma rotorového obvodu (simulace) ---------- */
 function krWind(st, R) { const c = R.kw; if (c) return c; const T = R.t, N = T.length, th = new Float64Array(N); let te = Infinity; for (let i = 1; i < N; i++) { th[i] = th[i - 1] + toRad((R.n[i] + R.n[i - 1]) / 2) * st.pp * (T[i] - T[i - 1]); } for (let i = 0; i < N; i++) if (R.R2[i] <= st.R2 * 1.0001 && T[i] >= st.t1) { te = T[i] + 0.06; break; } return R.kw = { th, te }; }
 /* okamžité proudy rotorových fází v osách rotoru */
-function krI(st, R, i) { const d = R.d, i2d = (R.psi2[i] - d.Lh * R.id[i]) / d.L2, i2q = -d.Lh * R.iq[i] / d.L2, a = Math.atan2(R.ibe[i], R.ial[i]) - Math.atan2(R.iq[i], R.id[i]), I = Math.hypot(i2d, i2q), f = Math.atan2(i2q, i2d) + a - krWind(st, R).th[i]; return [0, 1, 2].map(k => I * Math.cos(f - k * TAU / 3)); }
+function krI(st, R, i) { const V = vwAM(st, R, i), d = R.d, i2d = (R.psi2[i] - d.Lh * R.id[i]) / d.L2, i2q = -d.Lh * R.iq[i] / d.L2, a = Math.atan2(V.ibe, V.ial) - Math.atan2(R.iq[i], R.id[i]), I = Math.hypot(i2d, i2q), f = Math.atan2(i2q, i2d) + a - st.pp * V.th; return [0, 1, 2].map(k => I * Math.cos(f - k * TAU / 3)); }
 const krOn = st => st.rot === 'w' && st.mode === 'dol';
 const krState = (st, R, i) => { const Rp = Math.max(0, R.R2[i] - st.R2), m = +st.rst > 1 ? +st.rst : 1, ks = st.Rp2 <= 0 || R.t[i] >= krWind(st, R).te; return { Rp, m, ks, k: st.Rp2 > 0 ? R.rst[i] : m }; };
 function obRot(y0, st, R, i, im) {
