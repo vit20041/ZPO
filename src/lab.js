@@ -1,6 +1,6 @@
 /* ===== Laboratoř: stroj simulovaný živě, motor i generátor ===== */
 const LAB = { m: 'am', gen: false, sp: 0.2, J: 1, load: 0, lt: 'react', run: true, ideal: false, pol: 2 };
-const LAB_AM = { src: 'sit', on: false, yd: 'D', rev: false, dcb: false, Rp: 0, fset: 50, ramp: 25 };
+const LAB_AM = { src: 'sit', on: false, yd: 'D', rev: false, dcb: false, rot: 'k', Rp: 0, ks: false, auto: false, R0: 2, m: 3, tc: 0, fset: 50, ramp: 25 };
 const LAB_DC = { mode: 'u', on: false, U: 440, Rp: 0, kf: 100, nset: 1500, Imax: 200 };
 const LAB_SM = { on: false, exc: false, Ui: 1.2 };
 const G_DC = { on: false, Rz: 20, exc: 'cizi', kf: 100, Rreg: 60, drv: 'asm', drvOn: false, ns: 1500, v: 0 };
@@ -64,7 +64,7 @@ function primeMover(W) {
 }
 
 function stepAM(dt) {
-  const P = L.P, d = L.d, s = L.s, A = LAB_AM, G = G_AM, gen = L.gen, pp = P.pp, R1 = P.R1, R2 = P.R2 + (gen ? 0 : A.Rp), { Lh, L1, L2, D } = d;
+  const P = L.P, d = L.d, s = L.s, A = LAB_AM, G = G_AM, gen = L.gen, pp = P.pp, R1 = P.R1, R2 = P.R2 + (gen ? 0 : labRp()), { Lh, L1, L2, D } = d;
   let ua = 0, ub = 0, mode = 'off', kv = 1;
   if (gen) { if (G.on) { mode = 'ac'; L.f = P.fN; } }
   else if (A.on && A.dcb) { mode = 'dc'; ua = 40; L.f = 0; }
@@ -285,17 +285,19 @@ function labBench() {
       const S = gen ? G_SM : LAB_SM;
       g += sBox(8, 196, 92, 84, 'Budič', 'U_i = ' + fmt(S.Ui, 2) + ' p.j.') + sW('M100 214H150M178 214H306M100 268H306') + sKnife(150, 214, S.exc) + sT(164, 200, 'buzení', 'middle');
       g += `<ellipse cx="312" cy="214" rx="6" ry="12" class="lbx"/><ellipse cx="312" cy="268" rx="6" ry="12" class="lbx"/>` + `<path d="M318 214H352V268H318" class="lw dash"/>` + sT(200, 296, 'kroužky → budicí vinutí rotoru', 'middle');
-    } else if (!gen && A.Rp > 0) {
+    } else if (A.rot === 'w' && !gen) { g += '';
+    } else if (false) {
       g += [0, 1, 2].map(k => { const x = 200 + k * 46; return sW(`M${x} 176V188`) + `<rect x="${x - 7}" y="188" width="14" height="44" rx="2" class="lres"/><line x1="${x - 14}" y1="228" x2="${x + 12}" y2="192" class="larr" marker-end="url(#lahr)"/>` + sW(`M${x} 232V244`); }).join('');
       g += sW('M200 244H292M200 176H372') + sT(246, 266, 'odporník v rotoru R_p = ' + fmt(A.Rp, 1) + ' Ω', 'middle', 'lsb') + sT(246, 284, 'přes kroužky a kartáče', 'middle');
       g += [0, 1, 2].map(k => `<ellipse cx="${360 - k * 14}" cy="176" rx="4" ry="9" class="lbx"/>`).join('');
-    } else if (!gen) g += sT(20, 200, 'rotor nakrátko', 'start', 'lsb') + sT(20, 218, '(klec, nebo kroužky spojené nakrátko)', 'start');
+    } else if (!gen) g += sT(20, 200, 'rotor nakrátko', 'start', 'lsb') + sT(20, 218, '(klec)', 'start');
     if (!gen && !sm && A.dcb) g += sT(20, 250, 'stejnosměrné brzdění: do vinutí', 'start', 'lsr') + sT(20, 268, 'teče stejnosměrný proud', 'start', 'lsr');
   }
   /* značka stroje, hřídel a mechanická strana */
   const MX = 440, MY = 92, MR = 44, edge = y => MX - Math.sqrt(Math.max(0, MR * MR - (y - MY) ** 2));
   g += (dc ? [62, 124] : [60, 78, 96]).map(y => sW(`M${T} ${y}H${edge(y).toFixed(1)}`)).join('');
   if (dc) g += `<path d="M300 280H${MX}V${MY + MR}" class="lw dash"/>` + sT(366, 296, 'na póly N, S', 'middle');
+  if (!dc && !sm && !gen && LAB_AM.rot === 'w') g += labRotSVG(MX);
   if (sm) g += `<path d="M352 241H${MX}V${MY + MR}" class="lw dash"/>`;
   const sym = (dc ? (gen ? 'G' : 'M') : sm ? (gen ? 'SG' : 'SM') : gen ? 'G' : 'M'), sub2 = dc ? '=' : '3~';
   g += `<circle cx="${MX}" cy="${MY}" r="${MR}" class="lmeter"/>` + sT(MX, MY + 2, sym, 'middle', 'lsym') + sT(MX, MY + 24, sub2, 'middle', 'lb');
@@ -322,7 +324,7 @@ ${sl('Ui', 'Napětí od buzení U_i (~ I_f)', 0, 2.5, 0.05, G.Ui, 'p.j.')}</div>
     const A = LAB_AM;
     return `<div class="lgrp"><p class="lgh">Napájení</p><div class="lrow">${seg('data-lsrc', A.src, [['sit', 'Síť 400 V'], ['mf', 'Měnič frekvence']])}</div>
 <div class="lrow">${tg('on', A.on, A.on ? 'Vypnout stykač' : 'Zapnout stykač')}${A.src === 'sit' ? tg('yd', A.yd === 'Y', A.yd === 'Y' ? 'Hvězda (přepnout na D)' : 'Trojúhelník (přepnout na Y)') : ''}${tg('rev', A.rev, 'Reverzace (2 fáze)')}${tg('dcb', A.dcb, 'Stejnosměrné brzdění')}</div>
-${A.src === 'mf' ? sl('fset', 'Žádaná frekvence', 0, 80, 1, A.fset, 'Hz') + sl('ramp', 'Rampa frekvence', 5, 200, 5, A.ramp, 'Hz/s') : ''}${sl('Rp', 'Odpor v rotoru R_p (kroužkový motor)', 0, 4, 0.1, A.Rp, 'Ω')}</div>`;
+${A.src === 'mf' ? sl('fset', 'Žádaná frekvence', 0, 80, 1, A.fset, 'Hz') + sl('ramp', 'Rampa frekvence', 5, 200, 5, A.ramp, 'Hz/s') : ''}${labRotHTML()}</div>`;
   }
   if (L.m === 'sm') { const S = LAB_SM; return `<div class="lgrp"><p class="lgh">Napájení a buzení</p><div class="lrow">${tg('on', S.on, S.on ? 'Odpojit od sítě' : 'Připojit na síť')}${tg('exc', S.exc, S.exc ? 'Buzení zapnuto' : 'Buzení vypnuto')}</div>${sl('Ui', 'Napětí od buzení U_i (~ I_f)', 0, 2.5, 0.05, S.Ui, 'p.j.')}</div>`; }
   const C = LAB_DC;
@@ -409,6 +411,7 @@ function labDraw() {
   if ($('#lab-rot')) $('#lab-rot').setAttribute('transform', `rotate(${(-L.thv * 180 / Math.PI % 360).toFixed(2)} 260 260)`);
   labInsideUpdate(); labDiagUpdate(); if (IV.d3) g3Kick();
   if (dc) txt('lab-if', 'I_f = ' + fmt(L.s[2], 2) + ' A');
+  if (labW() && !g) txt('lab-f2', 'f_2 = ' + (isFinite(m.x2) ? fmt(Math.abs(m.x2 / 100 * L.f), 1) + ' Hz' : '–'));
   if (!dc && !sm && !g && LAB_AM.src === 'mf' && !LAB_AM.dcb) txt('lab-srcv', 'f = ' + fmt(L.f, 0) + ' Hz');
   const W = dc ? L.s[1] : sm ? L.nu * L.ws : L.s[4];
   if (g) {
@@ -447,7 +450,7 @@ function labLoop(ts) {
   labRaf = 0;
   if (tab !== 'lab' || !L || !$('#lb-inside')) { labLast = 0; return; }
   const dt = labLast ? Math.min(0.05, (ts - labLast) / 1000) : 0; labLast = ts;
-  if (LAB.run && dt > 0) { labAdvance(dt * LAB.sp); labScnTick(); }
+  if (LAB.run && dt > 0) { labAdvance(dt * LAB.sp); labScnTick(); labAuto(); if (L.ui && !document.querySelector('#lb-ctl input:active')) { L.ui = 0; labRefresh(); } }
   if (ts - (L.dts || 0) > 38) { L.dts = ts; labDraw(); }
   labRaf = requestAnimationFrame(labLoop);
 }
@@ -459,7 +462,7 @@ document.addEventListener('click', e => {
   if (tab !== 'lab' || !L) return;
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'lb-go') { LAB.run = !LAB.run; t.textContent = LAB.run ? '❚❚ Pozastavit' : '▶ Pokračovat'; return; }
-  if (t.id === 'lb-re') { SCN = null; L = null; Object.assign(LAB_AM, { on: false, rev: false, dcb: false }); LAB_DC.on = false; Object.assign(LAB_SM, { on: false, exc: false }); G_DC.on = false; G_DC.drvOn = false; G_AM.on = false; G_SM.on = false; G_DC.v = G_AM.v = G_SM.v = 0; renderLab($('#cards')); return; }
+  if (t.id === 'lb-re') { SCN = null; L = null; Object.assign(LAB_AM, { on: false, rev: false, dcb: false, ks: false, Rp: LAB_AM.rot === 'w' ? LAB_AM.R0 : 0 }); LAB_DC.on = false; Object.assign(LAB_SM, { on: false, exc: false }); G_DC.on = false; G_DC.drvOn = false; G_AM.on = false; G_SM.on = false; G_DC.v = G_AM.v = G_SM.v = 0; renderLab($('#cards')); return; }
   if (t.dataset.lgen) { SCN = null; LAB.gen = t.dataset.lgen === 'gen'; if (LAB.gen) LAB.sp = 1; L = null; renderLab($('#cards')); return; }
   const A = LAB_AM, C = LAB_DC, S = LAB_SM;
   if (t.dataset.lsrc) { A.src = t.dataset.lsrc; if (A.src === 'mf') A.yd = 'D'; labLogAdd(A.src === 'sit' ? 'napájení ze sítě' : 'napájení z měniče frekvence'); }
@@ -500,7 +503,7 @@ document.addEventListener('input', e => {
   if (o) o.innerHTML = fmt(v, decOf(st)) + ' ' + sub(unit);
   if (k === 'load') LAB.load = v;
   else if (L.gen) (L.m === 'dc' ? G_DC : L.m === 'am' ? G_AM : G_SM)[k] = v;
-  else if (L.m === 'am') LAB_AM[k] = v; else if (L.m === 'sm') LAB_SM[k] = v; else LAB_DC[k] = v;
+  else if (L.m === 'am') { LAB_AM[k] = v; if (k === 'Rp') LAB_AM.tc = L.t; } else if (L.m === 'sm') LAB_SM[k] = v; else LAB_DC[k] = v;
 });
 document.addEventListener('change', e => {
   if (tab !== 'lab') return;
@@ -538,12 +541,19 @@ const LAB_SCN = [
     { w: () => mN() > 1300, t: 0.5, s: 'Motor se rozběhl do ustálených otáček ve hvězdě (ventilátorová zátěž roste s n²).' },
     { t: 0.1, a: () => { LAB_AM.yd = 'D'; }, s: 'Přepnuto na trojúhelník: druhý proudový ráz, ale menší než při přímém rozběhu, protože motor už běží.' },
     { t: 1.5, s: 'Motor pracuje v trojúhelníku s plným napětím: skluz se zmenšil. Konec scénáře.' }] },
-  { g: 'Asynchronní motor', id: 'am-rp', n: 'Kroužkový motor: odstupňovaný rotorový odpor', m: 'am', sp: 0.2, init: () => { LAB_AM.Rp = 2.5; LAB.load = 100; }, steps: [
+  { g: 'Asynchronní motor', id: 'am-rp', n: 'Kroužkový motor: odstupňovaný rotorový odpor', m: 'am', sp: 0.2, init: () => { Object.assign(LAB_AM, { rot: 'w', R0: 2.5, Rp: 2.5, m: 3 }); LAB.load = 100; }, steps: [
     { t: 0.3, a: () => { LAB_AM.on = true; }, s: 'Rozběh s odporem 2,5 Ω v rotoru: záběrný proud je menší a moment větší (moment zvratu se posunul k malým otáčkám).' },
     { w: () => mN() > 600, t: 0, a: () => { LAB_AM.Rp = 1.2; }, s: 'První stupeň vyřazen (1,2 Ω): proud i moment krátce vyskočí, motor zrychlí.' },
     { w: () => mN() > 1050, t: 0, a: () => { LAB_AM.Rp = 0.4; }, s: 'Druhý stupeň (0,4 Ω).' },
-    { w: () => mN() > 1300, t: 0, a: () => { LAB_AM.Rp = 0; }, s: 'Rotor nakrátko: motor jede na přirozené charakteristice se skluzem kolem 3 %.' },
+    { w: () => mN() > 1300, t: 0, a: () => { LAB_AM.Rp = 0; }, s: 'Spouštěč vyřazen: motor jede na přirozené charakteristice se skluzem kolem 3 %. Proud rotoru ale pořád teče přes kartáče.' },
+    { t: 0.4, a: () => labShort(true), s: 'Kroužky zkratovány přímo na hřídeli a kartáče zvednuty: neopotřebovávají se a odpadla ztráta na jejich přechodu.' },
     { t: 1.5, s: 'Konec scénáře. Se stálým odporem v rotoru by motor jel s velkým skluzem a ztrátami v odporníku.' }] },
+  { g: 'Asynchronní motor', id: 'am-rpa', n: 'Kroužkový motor: samočinný spouštěč se 4 stupni', m: 'am', sp: 0.2, init: () => { Object.assign(LAB_AM, { rot: 'w', R0: 2.01, Rp: 2.01, m: 4, auto: true }); LAB.load = 100; }, steps: [
+    { t: 0.3, a: () => { LAB_AM.on = true; }, s: 'Celý odpor zvolen tak, aby moment zvratu nastal právě při záběru. Stupně vyřazuje automat podle skluzu.' },
+    { w: () => LAB_AM.ks, t: 0.3, s: 'Všechny stupně vyřazeny, kroužky zkratovány. Moment při rozběhu kolísal jen mezi dvěma mezemi.' },
+    { t: 1, a: () => { LAB_AM.auto = false; LAB_AM.Rp = LAB_AM.R0; labShort(false); }, s: 'Pokus: do běžícího motoru vrácen celý odpor. Otáčky klesnou, protože stejný moment potřebuje pětkrát větší skluz. Rozdíl výkonu se mění v teplo ve spouštěči.' },
+    { t: 1.5, a: () => { LAB_AM.Rp = 0; labShort(true); }, s: 'Odpor zase vyřazen a kroužky zkratovány.' },
+    { t: 1, s: 'Konec scénáře. Zkuste rozběh s klecí a porovnejte záběrný proud a moment.' }] },
   { g: 'Asynchronní motor', id: 'am-plug', n: 'Brzdění protiproudem', m: 'am', sp: 0.2, init: () => { LAB.load = 30; }, steps: [
     { t: 0.3, a: () => { LAB_AM.on = true; }, s: 'Rozběh.' },
     { w: () => mN() > 1440, t: 0.5, a: () => { LAB_AM.rev = true; }, s: 'Přehozeny dvě fáze: pole se točí opačně, skluz je téměř 2. Proud je velký (jako při záběru) a moment brzdí.' },

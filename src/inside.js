@@ -56,8 +56,9 @@ function labInsideSVG() {
     g += gap(152, 166);
     let rot;
     if (m === 'am') {
-      rot = `<circle cx="${ICX}" cy="${ICY}" r="150" class="lrot"/><circle cx="${ICX}" cy="${ICY}" r="122" class="iring"/>`;
-      for (let k = 0; k < NB; k++) { const a = k * 2 * Math.PI / NB, [x, y] = ip(136, a); rot += iCondSVG('ib' + k, x, y, 8.5); }
+      const wd = LAB_AM.rot === 'w', Q2 = g3Q2(pp); rot = `<circle cx="${ICX}" cy="${ICY}" r="150" class="lrot"/>` + (wd ? '' : `<circle cx="${ICX}" cy="${ICY}" r="122" class="iring"/>`);
+      if (wd) for (let k = 0; k < Q2; k++) { const a = (k + 0.5) * 2 * Math.PI / Q2, [x, y] = ip(134, a), [tx, ty] = ip(114, a), [p, sg] = beltOf(pp * a); rot += iCondSVG('ib' + k, x, y, Q2 > 40 ? 6.4 : 8.6) + `<text x="${f2(tx)}" y="${f2(ty + 4)}" text-anchor="middle" class="iph ip${p}">${sg < 0 ? '−' : ''}${'KLM'['abc'.indexOf(p)]}</text>`; }
+      else for (let k = 0; k < NB; k++) { const a = k * 2 * Math.PI / NB, [x, y] = ip(136, a); rot += iCondSVG('ib' + k, x, y, 8.5); }
       rot += `<rect x="${ICX - 3}" y="${ICY - 112}" width="6" height="70" rx="3" class="lmark"/><circle cx="${ICX}" cy="${ICY}" r="26" class="lshaft"/>`;
     } else {
       rot = `<circle cx="${ICX}" cy="${ICY}" r="62" class="lrot"/>`;
@@ -77,9 +78,9 @@ const ivSeg = () => `<span class="seg" role="group" aria-label="Zobrazení">${[[
 document.addEventListener('click', e => { const b = e.target.closest('[data-ivd]'); if (!b) return; IV.d3 = b.dataset.ivd === '1'; $('#lb-inside').innerHTML = labInsideHTML(); if (IV.d3) g3Lab(); else { g3Drop(); labDraw(); } });
 function labInsideHTML() {
   if (IV.d3) return `<div class="lrow ivw"><b class="lgh">Uvnitř stroje</b>${ivSeg()}</div><div id="lb-3d"></div>`;
-  const m = L.m, lab = m === 'dc' ? [['fld', 'pole v mezeře'], ['ist', 'proudy v budicím vinutí'], ['irt', 'proudy v kotvě a komutátor'], ['kmp', 'kompenzační vinutí']] : m === 'am' ? [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', 'proudy v tyčích klece']] : [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', 'budicí vinutí rotoru']];
+  const m = L.m, lab = m === 'dc' ? [['fld', 'pole v mezeře'], ['ist', 'proudy v budicím vinutí'], ['irt', 'proudy v kotvě a komutátor'], ['kmp', 'kompenzační vinutí']] : m === 'am' ? [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', LAB_AM.rot === 'w' ? 'proudy ve vinutí rotoru' : 'proudy v tyčích klece']] : [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', 'budicí vinutí rotoru']];
   const note = m === 'dc' ? 'Vodiče pod pólem N mají jeden smysl proudu, pod S opačný. Rozložení proudů v kotvě stojí v prostoru, i když se kotva točí: obstarává to komutátor. Ve vodičích u neutrály se proud právě obrací (komutace, zlatě zvýrazněné lamely pod kartáči). Šipka ukazuje výsledné pole; s proudem kotvy se stáčí (reakce kotvy) a prstenec ukazuje, že se pole u jedné hrany nástavce zesílí a u druhé zeslabí. Vodiče kompenzačního vinutí v nástavcích vedou opačný proud než kotva pod nimi a tuto deformaci zruší: vypněte je a porovnejte. Pomocné póly po stranách působí jen v neutrále, kde cívka právě komutuje.'
-    : m === 'am' ? 'Drážky statoru jsou obarvené podle okamžitého proudu ve fázi (červená ⊙ k nám, modrá ⊗ od nás); písmena u drážek jsou fázové pásy A, B, C. Pás proudů se posouvá a s ním se otáčí pole ve vzduchové mezeře (červená = indukce ze statoru do rotoru, póly N/S). V tyčích klece se indukuje proud úměrný skluzu; jeho rozložení se vůči rotoru posouvá s kmitočtem f₂ = s f₁. Pro sledování proudů nastavte zpomalení 100× až 500×.'
+    : m === 'am' ? 'Drážky statoru jsou obarvené podle okamžitého proudu ve fázi (červená ⊙ k nám, modrá ⊗ od nás); písmena u drážek jsou fázové pásy A, B, C. Pás proudů se posouvá a s ním se otáčí pole ve vzduchové mezeře (červená = indukce ze statoru do rotoru, póly N/S). ' + (LAB_AM.rot === 'w' ? 'Rotor má trojfázové vinutí K, L, M vyvedené na kroužky; všechny vodiče jednoho pásu nesou stejný proud.' : 'V tyčích klece proud v každé tyči jinou fázi.') + ' V rotoru se indukuje proud úměrný skluzu; jeho rozložení se vůči rotoru posouvá s kmitočtem f₂ = s f₁. Pro sledování proudů nastavte zpomalení 100× až 500×.'
     : 'Stator je stejný jako u asynchronního stroje. Rotor nese stejnosměrné budicí vinutí, takže jeho póly N/S jsou pevně spojené s rotorem. V synchronizmu se rotor točí stejně rychle jako pole statoru (písmena N/S po obvodu) a zaostává za ním o zátěžný úhel β/p.';
   return `<div class="lrow ivw"><b class="lgh">Uvnitř stroje</b>${ivSeg()}</div><div class="lrow ivw">${lab.map(([k, t]) => `<label class="chk"><input type="checkbox" data-iv="${k}"${IV[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
 <div class="iwrap">${labInsideSVG()}</div><p class="note">${sub(note)}</p>`;
@@ -99,7 +100,7 @@ function labInsideUpdate() {
     const ph = { a: i1[0], b: -i1[0] / 2 + SQ3 / 2 * i1[1], c: -i1[0] / 2 - SQ3 / 2 * i1[1] };
     const n1 = iNorm('s', Math.hypot(...i1), 8), n2 = iNorm('r', Math.hypot(...i2), 8);
     for (let k = 0; k < NS; k++) { const a = (k + 0.5) * 2 * Math.PI / NS, [p, sg] = beltOf(pp * a); iCond('is' + k, IV.ist ? sg * ph[p] / n1 : 0); iSet('is' + k, IV.ist ? 1 : 0.25); }
-    for (let k = 0; k < NB; k++) { const e = pp * (L.thv + k * 2 * Math.PI / NB) - Math.PI / 2; iCond('ib' + k, IV.irt ? (i2[0] * Math.cos(e) + i2[1] * Math.sin(e)) / n2 : 0); iSet('ib' + k, IV.irt ? 1 : 0.25); }
+    if (LAB_AM.rot === 'w') { const Q2 = g3Q2(pp), c = f => { const e = pp * L.thv + f; return (i2[0] * Math.cos(e) + i2[1] * Math.sin(e)) / n2; }, pr = { a: c(0), b: c(2 * Math.PI / 3), c: c(4 * Math.PI / 3) }; for (let k = 0; k < Q2; k++) { const [p, sg] = beltOf(pp * (k + 0.5) * 2 * Math.PI / Q2); iCond('ib' + k, IV.irt ? sg * pr[p] : 0); iSet('ib' + k, IV.irt ? 1 : 0.25); } } else for (let k = 0; k < NB; k++) { const e = pp * (L.thv + k * 2 * Math.PI / NB) - Math.PI / 2; iCond('ib' + k, IV.irt ? (i2[0] * Math.cos(e) + i2[1] * Math.sin(e)) / n2 : 0); iSet('ib' + k, IV.irt ? 1 : 0.25); }
     gapCol(th => -(pm[0] * Math.cos(pp * th) + pm[1] * Math.sin(pp * th)) / pN);   /* červeně: tok ze statoru do rotoru (pól N statoru) */
     const fa = Math.atan2(pm[1], pm[0]) / pp; document.getElementById('lab-fld').setAttribute('transform', `rotate(${f2(-fa / DEGR)} ${ICX} ${ICY})`);
     iSet('lab-fld', IV.fld ? Math.min(1, Math.hypot(...pm) / pN * 1.2).toFixed(2) : 0);

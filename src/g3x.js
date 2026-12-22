@@ -74,7 +74,7 @@ const G3TOUR = {
     ['Rozložený stroj', 'Kotva vysunutá, kartáčový věnec před ní.', [14, 7, 17], [0, 0, 3.4], '', { cut: false }, 1]],
   tr: [['Transformátor', 'Žádné pohyblivé části. Výkon přechází z jednoho vinutí do druhého společným tokem v jádře.', [5, 3, 12], [0, 0, 0], '', {}, 0], ['Jádro', 'Odstupňovaný průřez složený z tenkých orientovaných plechů.', [2, 3.6, 7], [0, 1.5, 0], 'jad', {}, 0], ['Vinutí', 'V řezu je vidět vnitřní vinutí nižšího a vnější vinutí vyššího napětí.', [1.8, 1.2, 6], [0, 0, 0.4], 'vnv', { cut: true }, 0]]
 };
-const g3TK = k => /am$|s-th|tep/.test(k) ? 'am' : /-sm\d?$/.test(k) ? 'sm' : /dc$|ser$/.test(k) ? 'dc' : /^tr/.test(k) ? 'tr' : k === 'pole' ? 'pole' : k.startsWith('mg') ? k : k.startsWith('s-cv') ? 'cv' + k.slice(4).replace(/\d/, '') : '';
+const g3TK = k => /amw/.test(k) ? 'amw' : /am\d?$|s-th|tep/.test(k) ? 'am' : /-sm\d?$/.test(k) ? 'sm' : /dc$|ser$/.test(k) ? 'dc' : /^tr/.test(k) ? 'tr' : k === 'pole' ? 'pole' : k.startsWith('mg') ? k : k.startsWith('s-cv') ? 'cv' + k.slice(4).replace(/\d/, '') : '';
 const g3PartOf = o => { while (o) { if (o.userData.part) return o.userData.part; o = o.parent; } return ''; };
 const g3Solid = o => o.isMesh && !o.isSprite && !o.userData.cap && !o.userData.hl && !o.userData.gnd;
 function g3Each(v, f) { v.root.traverse(o => { if (g3Solid(o)) f(o, g3PartOf(o)); }); }

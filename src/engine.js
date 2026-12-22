@@ -248,7 +248,7 @@ function renderDeriv() {
   addDopl(el); wideArts(el);
   fillFigs(el); fitFigs(el);
   if (m.after) try { m.after(el); } catch (e) {}
-  try { filtInit(el); } catch (e) {}
+  try { filtInit(el); } catch (e) {} try { krzInit(el); } catch (e) {}
   typeset(el);
 }
 
