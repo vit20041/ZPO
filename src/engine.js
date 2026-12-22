@@ -272,6 +272,7 @@ function renderCards() {
   if (tab === 'stroje') { renderStroje(el); return; }
   if (tab === 'lab') { renderLab(el); return; }
   if (tab === 'faz' && typeof renderFaz === 'function') { renderFaz(el); return; }
+  if (tab === 'mag') { renderMag(el); return; } if (tab === 'char') { renderChar(el); return; } if (tab === 'mer') { renderMer(el); return; }
   if (tab === 'pole') { renderPole(el); return; }
   if (tab === 'zk') { renderZk(el); return; }
   if (tab === 'trn') { renderTrn(el); return; }

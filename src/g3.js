@@ -79,14 +79,16 @@ ${def.pb ? `<div class="g3pb"><button type="button" class="btn" data-g3pp aria-l
 }
 function g3Apply(v) { if (v.api.apply) v.api.apply(v.st); v.root.traverse(o => { if (o.userData.lbl) o.visible = v.st.lbl && !o.userData.off && !(v.st.hou && v.st.fsh && !v.st.cut && v.st.ex < 0.15); if (o.userData.ex) o.position.z = (o.userData.z0 || 0) + o.userData.ex * v.st.ex; if (o.userData.ey) o.position.y = (o.userData.y0 || 0) + o.userData.ey * v.st.ex; }); if (v.caps) v.caps(v.clip); v.dirty = true; g3Kick(); }
 function g3Size() { const v = G3.v; if (!v) return; const w = v.box.clientWidth, h = v.box.clientHeight; if (!w || !h) return; G3.r.setSize(w, h, false); v.cam.aspect = w / h; v.cam.fov = w / h < 1.15 ? 32 * Math.min(1.5, 1.15 / (w / h)) : 32; v.cam.updateProjectionMatrix(); v.dirty = true; g3Kick(); }
-function g3Kick() { if (!G3.raf && !G3.stop) { G3.raf = requestAnimationFrame(g3Loop); } }
+function g3Kick() { if (!G3.raf && !G3.stop && !G3.wait) { G3.raf = requestAnimationFrame(g3Loop); } }
+/* slabší zařízení: podle doby snímku se sníží rozlišení a vypnou stíny, hlavní vlákno dostane vždy čas na ovládání */
+function g3Pace(ms) { G3.ms = G3.ms ? G3.ms * 0.8 + ms * 0.2 : ms; G3.fc = (G3.fc || 0) + 1; if (G3.fc > 6 && G3.ms > 45 && (G3.q || 0) < 3) { G3.q = (G3.q || 0) + 1; G3.fc = 0; G3.ms = 0; G3.r.setPixelRatio([1, 1, 0.75, 0.5][G3.q]); if (G3.v) { if (G3.v.sh) { G3.v.sh = false; g3Shadow(G3.v, false); } g3Size(); } } return ms > 30 ? Math.min(400, ms * 1.2) : 0; }
 function g3Frame(dt) { const v = G3.v; if (!v) return false; g3FlyStep(v, dt); if (v.ctl.autoRotate) { v.ctl.update(); v.dirty = true; } const run = v.api.frame(dt, v) !== false || !!v.fly || v.ctl.autoRotate || g3Flash(v, dt); if (run || v.dirty) { v.dirty = false; g3Lbls(v); G3.r.render(v.scene, v.cam); if (v.api.info) { const h = v.api.info(v); if (h !== v.ih) v.info.innerHTML = v.ih = h; } } return run; }
 G3.frame = g3Frame;
 function g3Loop(ts) {
   G3.raf = 0; const v = G3.v; if (!v || !v.host.isConnected) { G3.last = 0; if (v) g3Drop(); return; }
   if ((!G3.vis && !(OB.vis1 && v.host.id === 'sim3-h')) || document.hidden) { G3.last = 0; return; }
-  const dt = G3.last ? Math.min(0.05, (ts - G3.last) / 1000) : 0.016; G3.last = ts;
-  if (g3Frame(dt)) g3Kick(); else G3.last = 0;
+  const dt = G3.last ? Math.min(0.2, (ts - G3.last) / 1000) : 0.016; G3.last = ts;
+  const raw = G3.pts && !G3.wd ? ts - G3.pts : 0, t0 = performance.now(), more = g3Frame(dt), w = g3Pace(Math.max(performance.now() - t0, raw < 1000 ? raw : 0)); G3.pts = more ? ts : 0; G3.wd = w; if (!more) G3.last = 0; else if (w) { G3.wait = setTimeout(() => { G3.wait = 0; g3Kick(); }, w); } else g3Kick();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) g3Kick(); });
 document.addEventListener('click', e => {

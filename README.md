@@ -11,3 +11,10 @@ Interaktivní simulace a opakování k předmětu B1B14ZPO (ČVUT FEL): stejnosm
 - Laboratoř počítá mechanické ztráty (tření 1 %, ventilace 2 % M_N); dají se vypnout volbou v zátěži.
 
 Podklady: skripta Kobrle–Pavelka, *Elektrické pohony a jejich řízení*; Voženílek a kol., *Elektrické stroje* (ČVUT 1997). Otázky jsou přeformulované, obrázky jsou vlastní kresby.
+
+## Novinky 22. 12. 2026
+- 3D prohlídka strojů a měniče: celá obrazovka, průvodce, popis dílů, řezová rovina, rozložení (`g3m.js`, `g3x.js`, `g3c.js`)
+- volba počtu pólů 2p = 2 až 8, skutečné zapojení stejnosměrného brzdění (`poly.js`, `core.js`)
+- kompenzační vinutí a pomocné póly stejnosměrného stroje
+- interaktivní měniče: posuvníky u schématu, klikací součástky, ruční spínání, vektorová modulace tažením (`mint.js`)
+- nové záložky Magnetické pole, Charakteristiky, Měření a poruchy (`wdg.js`, `mag.js`, `char.js`, `mer.js`)
