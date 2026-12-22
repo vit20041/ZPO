@@ -98,7 +98,7 @@ function addDopl(el) {
   }
 }
 /* články s více obrázky přes celou šířku */
-function wideArts(el) { el.querySelectorAll('.arts article').forEach(a => { const f = [...a.querySelectorAll(':scope > .sch')]; if (f.length < 2) return; a.classList.add('awide'); const d = document.createElement('div'); d.className = 'figs2'; f[0].before(d); f.forEach(x => d.append(x)); }); }
+function wideArts(el) { ART2.forEach(i => { const a = el.querySelector('#' + i); if (a) a.classList.add('art2'); }); el.querySelectorAll('.arts article').forEach(a => { const f = [...a.querySelectorAll(':scope > .sch')]; if (f.length < 2) return; a.classList.add('awide'); const d = document.createElement('div'); d.className = 'figs2'; f[0].before(d); f.forEach(x => d.append(x)); }); }
 /* dlouhé vzorce zmenšit do šířky sloupce (nejvýš na 68 %) */
 function fitTex(el) { el.querySelectorAll('mjx-container:not([display])').forEach(c => { c.style.fontSize = ''; const s = c.querySelector('svg'), p = c.closest('p,li,td,div'); if (!s || !p || !p.clientWidth || p.clientWidth > 620) return; const q = s.getBoundingClientRect().width / p.clientWidth; if (q > 0.98) c.style.fontSize = Math.max(60, 96 / q).toFixed(1) + '%'; }); el.querySelectorAll('mjx-container[display="true"]').forEach(c => { c.style.fontSize = ''; const s = c.querySelector('svg'), w = c.clientWidth; if (!s || !w) return; const q = s.getBoundingClientRect().width / (w - 4); if (q > 1) c.style.fontSize = Math.max(68, 100 / q).toFixed(1) + '%'; }); }
 let fitT = 0; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitTex(document), 200); });

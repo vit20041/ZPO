@@ -429,6 +429,22 @@ table.vz td:last-child{color:var(--mut);font-size:14.5px}
 .g3bar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:10px 4px 0;font-size:14px}.g3ex{display:flex;gap:8px;align-items:center}.g3ex input{width:130px}
 .g3pb{display:flex;gap:12px;align-items:center;padding:10px 4px 0}.g3pb input{flex:1}.g3tm{font-size:13px;color:var(--mut);min-width:96px;font-variant-numeric:tabular-nums}.g3pb .btn{min-width:46px}
 .g3 .note{margin:8px 4px 2px}.g3no{padding:16px}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:20px}.stage:has(#sim3[hidden]){grid-template-columns:1fr}.stage:has(#sim3[hidden]) .obsv svg{max-width:900px;margin:0 auto}.stage .sim3{margin:0;position:sticky;top:64px}.stage .g3c{height:clamp(300px,44vh,480px)}
+.obh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.obh h2{margin:0;font-size:18px}.obk{font-size:13px;color:var(--mut);white-space:nowrap}.obk i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin:0 5px 0 10px}.obk .k1{background:var(--red)}.obk .k2{background:var(--blu)}.obk .k3{background:#e0a100}
+.obsv{overflow-x:auto;margin:8px 0}.obsv svg{display:block;width:100%;min-width:600px;height:auto}
+.obsv text{font:13px Inter,sans-serif;fill:var(--ink);stroke:none;paint-order:normal}.obsv text.obs{font-size:12px;fill:var(--mut)}.obsv text.obs.k{fill:var(--ink)}.obsv text.w{fill:var(--panel)}.obsv text.obr{fill:var(--red);font-weight:600;font-size:12.5px}.obsv text.obl,.obsv .obl{font-weight:600}.obsv text.big{font-size:16px;font-weight:600}.obsv text.obv{font-variant-numeric:tabular-nums}.obsv text.obi{fill:var(--red);stroke:none}.obsv text.obu{fill:var(--blu);stroke:none}.obsv text.obm{fill:var(--och);stroke:none}
+.obw{fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linejoin:round}.obc{fill:none;stroke:var(--ink);stroke-width:1.8}.obc.w{stroke:var(--panel)}.obe{fill:var(--panel);stroke:var(--ink);stroke-width:1.8}.obn{fill:var(--ink)}.obsv rect.obm{fill:var(--panel)}
+polyline.obi{fill:none;stroke:var(--red);stroke-dasharray:12 6;stroke-linejoin:round;stroke-linecap:butt;opacity:.9}.obia{fill:var(--red)}polyline.obp{fill:none;stroke:#e0a100;stroke-dasharray:14 4;opacity:.75}.obpa{fill:#b07d00}
+line.obu{stroke:var(--blu);stroke-width:1.6}.oba{fill:none;stroke:var(--ink);stroke-width:1.5}.obb{fill:var(--soft);stroke:var(--ink);stroke-width:1.4}.obb.hot{fill:color-mix(in srgb,var(--red) 28%,var(--panel))}.obz{fill:none;stroke:var(--rule);stroke-width:1.2}
+.obd{fill:var(--panel);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}.obd.on{fill:var(--red)}.obsw{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.obsw.on{fill:var(--red)}
+.obsh{stroke:var(--mut);stroke-width:8}.obfw{fill:var(--soft);stroke:var(--ink);stroke-width:2}.obmk{stroke:var(--red);stroke-width:3;stroke-linecap:round}.obt{fill:none;stroke-width:3.2}.obfl{fill:none;stroke:var(--och);stroke-width:2;stroke-dasharray:6 4}.obvc{fill:var(--panel);stroke:var(--rule);stroke-width:1.4}.obax{stroke:var(--mut);stroke-width:1.2;stroke-dasharray:4 3}
+.obctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.obctl input{flex:1 1 140px;min-width:100px}.obctl label{font-size:14px;display:flex;gap:6px;align-items:center}.obctl select{width:auto}.obctl .btn{min-width:46px}
+.obd2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px 24px;margin-top:12px}.obd2:has(#obv-f:empty){grid-template-columns:1fr}.obd2 h3{font-size:14px;margin:4px 0 6px}.obd2 .flow{max-width:460px}
+.obq{margin:0;display:grid;gap:0;align-content:start}.stage:has(#sim3[hidden]) .obd2:has(#obv-f:empty) .obq{grid-template-columns:1fr 1fr;column-gap:28px}.obq>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;border-top:1px solid var(--rule);padding:7px 0}.obq dt{font-weight:600;font-size:14px}.obq dd{margin:0;font-variant-numeric:tabular-nums;font-size:14px}.obq b{display:block}.obq small{color:var(--mut);font-size:12.5px;line-height:1.35;display:block}
+@media(max-width:1100px){.stage{grid-template-columns:1fr}.stage .sim3{position:static}}@media(max-width:640px){.obd2,.stage:has(#sim3[hidden]) .obd2:has(#obv-f:empty) .obq{grid-template-columns:1fr}}
+@media(min-width:901px){.arts article.art2{grid-column:1/-1;column-count:2;column-gap:32px}.art2 figure,.art2 .ask,.art2 .tw,.art2 mjx-container[display],.art2 #fil{break-inside:avoid}}.obhint{display:none}@media(max-width:640px){.obhint{display:block;font-size:12.5px;color:var(--mut);margin:0 0 6px}}
+.ask{margin:14px 0 4px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);padding:10px 14px}.ask>p{margin:0 0 4px;font-size:14px}.ask details{border-top:1px solid var(--rule);padding:8px 0}.ask summary{cursor:pointer;font-weight:600;font-size:15px}.ask details p{margin:6px 0 2px;font-size:15px}
+.filp{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.filp p{margin:4px 0;font-size:14px}.filp .fig{height:200px}.filg .lrow{display:grid;grid-template-columns:1fr 1fr;gap:16px}.filg label{display:grid;grid-template-columns:1fr auto;font-size:14px}.filg input{grid-column:1/-1;width:100%}@media(max-width:640px){.filp,.filg .lrow{grid-template-columns:1fr}}
 .linside .g3c{height:clamp(320px,46vh,520px)}
 .zkl{margin:16px 0 0}
 @media(max-width:640px){.g3c{height:62vw;min-height:270px}.g3info{font-size:12.5px}.snav{padding-inline:10px}}
@@ -446,10 +462,14 @@ table.vz td:last-child{color:var(--mut);font-size:14.5px}
 <nav class="snav" id="snav" aria-label="Části kapitoly" hidden></nav>
 <main>
 <section class="band deriv" id="deriv" aria-label="Teorie a odvození"></section>
-<section class="band work" id="work"><div class="wrap"><h2 class="wh">Simulace</h2><p class="lead">Vyberte scénář nebo změňte parametry. Grafy, charakteristika i 3D model ukazují tentýž výpočet.</p>
+<section class="band work" id="work"><div class="wrap"><h2 class="wh">Simulace</h2><p class="lead">Vyberte scénář nebo změňte parametry. Schéma, grafy, charakteristika i 3D model ukazují tentýž výpočet.</p>
 <div id="presetsWrap"><div class="presets" id="presets" aria-label="Připravené scénáře"></div></div>
+<div class="stage"><section class="card obv" id="obv" hidden aria-label="Obvod naživo"><div class="obh"><h2 id="obv-t">Obvod</h2><span class="obk"><i class="k1"></i>proud <i class="k2"></i>napětí <i class="k3"></i>výkon</span></div>
+<div class="obsv" id="obv-s"></div><p class="obhint">Schéma je širší než displej: posuňte ho prstem do strany.</p>
+<div class="obctl"><button type="button" class="btn" id="obv-p" aria-label="Přehrát nebo zastavit">❚❚</button><input type="range" id="obv-r" min="0" max="1000" value="0" aria-label="Čas simulace"><span class="g3tm" id="obv-m"></span><label>Rychlost <select id="obv-sp"><option value="0.1">0,1×</option><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div>
+<div class="obd2"><dl class="obq" id="obv-q"></dl><div id="obv-f"></div></div></section>
+<section class="card sim3" id="sim3" hidden aria-label="3D pohled"><div id="sim3-h"></div></section></div>
 <div class="grid"><div class="lcol">
-<section class="card sim3" id="sim3" hidden aria-label="3D pohled"><div id="sim3-h"></div></section>
   <section class="card plots" aria-label="Průběhy">
     <div class="runbar"><span class="st" id="status">Počítám…</span>
       <span class="acts"><button class="btn" type="button" id="hold">Podržet pro srovnání</button><button class="btn" type="button" id="unhold" hidden>Zrušit srovnání</button><button class="btn" type="button" id="reset">Výchozí hodnoty</button></span></div>
@@ -469,6 +489,6 @@ table.vz td:last-child{color:var(--mut);font-size:14.5px}
 <section class="band cardsec" id="cards" aria-label="Otázky k ověření"></section>
 </main>
 <footer class="band foot"><div class="wrap">
-  <p>Modely: lineární magnetický obvod (u sériového motoru volitelné sycení), bez ztrát v železe a vytlačování proudu; mechanické ztráty (tření, ventilace) počítá laboratoř a dají se tam zanedbat; měniče jsou nahrazeny střední hodnotou napětí se zpožděním prvního řádu (bez zvlnění a PWM), krokový motor a SRM spínají napětí přímo. Integrace Runge–Kutta 4. řádu, regulátory v každém kroku. Výsledky ověřeny proti řešeným příkladům ze skript (kap. 3, 4, 5, 6, 7, 8, 9, 10).</p>
+  <p>Modely: lineární magnetický obvod (u sériového motoru volitelné sycení), bez ztrát v železe a vytlačování proudu; mechanické ztráty (tření, ventilace) počítá laboratoř a dají se tam zanedbat; měniče jsou v kapitolách s motory nahrazeny střední hodnotou napětí se zpožděním prvního řádu (bez zvlnění a PWM), krokový motor a SRM spínají napětí přímo; záložka Výkonové měniče počítá spínání každé součástky. Integrace Runge–Kutta 4. řádu, regulátory v každém kroku. Výsledky ověřeny proti řešeným příkladům ze skript (kap. 3, 4, 5, 6, 7, 8, 9, 10).</p>
   <p>Stejnosměrný motor je řešený příklad z kap. 7 (440 V, 100 A, 0,2 Ω, 1500 ot/min), L<sub>d</sub>, J<sub>c</sub> a buzení jsou doplněné ukázkové hodnoty. Asynchronní motor je ukázkový stroj odpovídající Klossovu příkladu ze skript; ostatní parametry jsou ukázkové hodnoty, které můžete měnit.</p>
 </div></footer>

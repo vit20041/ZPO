@@ -84,7 +84,7 @@ function g3Frame(dt) { const v = G3.v; if (!v) return false; const run = v.api.f
 G3.frame = g3Frame;
 function g3Loop(ts) {
   G3.raf = 0; const v = G3.v; if (!v || !v.host.isConnected) { G3.last = 0; if (v) g3Drop(); return; }
-  if (!G3.vis || document.hidden) { G3.last = 0; return; }
+  if ((!G3.vis && !(OB.vis1 && v.host.id === 'sim3-h')) || document.hidden) { G3.last = 0; return; }
   const dt = G3.last ? Math.min(0.05, (ts - G3.last) / 1000) : 0.016; G3.last = ts;
   if (g3Frame(dt)) g3Kick(); else G3.last = 0;
 }
@@ -94,7 +94,7 @@ document.addEventListener('click', e => {
   if (z) { const f = +z.dataset.g3z; if (f) { const d = v.cam.position.clone().sub(v.ctl.target); d.setLength(clamp(d.length() * f, 3, 30)); v.cam.position.copy(v.ctl.target).add(d); } else { v.cam.position.set(...v.def.cam); v.ctl.target.set(...(v.def.tgt || [0, 0, 0])); } v.ctl.update(); v.dirty = true; g3Kick(); return; }
   if (e.target.closest('[data-g3pp]')) { v.play = !v.play; if (v.play && v.t >= 1) v.t = 0; g3PBtn(v); if (v.play) g3Kick(); else setCursor(null); }
 });
-const g3PBtn = v => { const b = v.host.querySelector('[data-g3pp]'); if (b) b.textContent = v.play ? '❚❚' : '▶'; };
+const g3PBtn = v => { const b = v.host.querySelector('[data-g3pp]'); if (b) b.textContent = v.play ? '❚❚' : '▶'; obBtn(); };
 document.addEventListener('input', e => {
   const v = G3.v, t = e.target; if (!v || !t.dataset) return;
   if ('g3ex' in t.dataset) { v.st.ex = +t.value; g3Apply(v); }

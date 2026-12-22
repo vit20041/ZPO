@@ -172,7 +172,7 @@ function simIM(P) {
   let R2v = R2;                                                           /* kroužkový motor: R_2 + R_p */
   const Uf = fa => fa === 0 ? 0 : Math.min(uMax, P.U0 + (Um - P.U0) * Math.min(fa, P.fN) / P.fN);
   const R = { t: [], n: [], nsync: [], nref: [], M: [], Mz: [], Mref: [], ia: [], imag: [], psi1: [], psi2: [],
-    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [] };
+    psiRef: [], psim: [], umag: [], f1: [], id: [], iq: [], idRef: [], iqRef: [], R2: [], ual: [], ube: [], ial: [], ibe: [], P1: [], yd: [] };
   const fn = (y, o) => {
     const i1a = (L2 * y[0] - Lh * y[2]) / D, i1b = (L2 * y[1] - Lh * y[3]) / D;
     const i2a = (L1 * y[2] - Lh * y[0]) / D, i2b = (L1 * y[3] - Lh * y[1]) / D;
@@ -248,6 +248,7 @@ function simIM(P) {
       R.umag.push(inv ? Math.hypot(s[5], s[6]) : Math.hypot(uca, ucb)); R.f1.push(f1);
       R.id.push(i1a * ca + i1b * sa); R.iq.push(-i1a * sa + i1b * ca);
       R.idRef.push(mode === 'foc' ? idRef : NaN); R.iqRef.push(mode === 'foc' ? iqRef : NaN); R.R2.push(R2v);
+      { const va = inv ? s[5] : uca, vb = inv ? s[6] : ucb; R.ual.push(va); R.ube.push(vb); R.ial.push(i1a); R.ibe.push(i1b); R.P1.push(1.5 * (va * i1a + vb * i1b)); R.yd.push(lineK < 1 ? 1 : 0); }
       if (!isFinite(s[0]) || Math.abs(i1a) > 1e6) { bad = true; break; }
     }
     rk4(s, dt, fn, K);

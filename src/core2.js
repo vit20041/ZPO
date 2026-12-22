@@ -151,7 +151,7 @@ function simReg(P) {
     }
   };
   const out = () => ast ? s[1] : s[2];
-  const R = { t: [], y: [], w: [], u: [], e: [], z: [] };
+  const R = { t: [], y: [], w: [], u: [], e: [], z: [], p: [], i: [], d: [], us: [] };
   const Ti = P.rt === 'P' ? 0 : P.Ti, Td = P.rt === 'PID' ? P.Td : 0, Nf = 10;
   for (let k = 0; k <= N; k++) {
     const t = k * dt, w = t >= P.t1 ? P.w : 0, z = t >= P.t2 ? P.z : 0;
@@ -163,7 +163,7 @@ function simReg(P) {
     const unsat = P.Kp * e + xi + dpart, u = clamp(unsat, -P.umax, P.umax);
     if (Ti > 0 && !((unsat > P.umax && e > 0) || (unsat < -P.umax && e < 0))) xi += P.Kp / Ti * e * dt;
     v = u + z;
-    if (k % rec === 0) { R.t.push(t); R.y.push(y); R.w.push(wf); R.u.push(u); R.e.push(e); R.z.push(z); }
+    if (k % rec === 0) { R.t.push(t); R.y.push(y); R.w.push(wf); R.u.push(u); R.e.push(e); R.z.push(z); R.p.push(P.Kp * e); R.i.push(xi); R.d.push(dpart); R.us.push(unsat); }
     rk4(s, dt, f, K); ePrev = e;
   }
   return R;
@@ -276,7 +276,8 @@ function simPM(P) {
     o[2] = (M - loadTorque(P.load, M0, y[2], Wb, M)) / P.J;
     o[3] = (udc - y[3]) / tmu; o[4] = (uqc - y[4]) / tmu;
   };
-  const R = { t: [], n: [], nref: [], M: [], Mz: [], id: [], iq: [], idr: [], iqr: [], u: [], umax: [] };
+  const R = { t: [], n: [], nref: [], M: [], Mz: [], id: [], iq: [], idr: [], iqr: [], u: [], umax: [], th: [], ud: [], uq: [] };
+  let th = 0;
   for (let k = 0; k <= N; k++) {
     const t = k * dt; M0 = (t >= P.tz1 && t < P.tz2) ? P.Mz : 0;
     const tgt = t < P.t1 ? 0 : toRad(t < P.t2 ? P.n1 : P.n2);
@@ -293,7 +294,8 @@ function simPM(P) {
     if (lim) { ud *= Umax / um; uq *= Umax / um; }
     if (!lim) { cd.x += P.Kpc / (P.Tic / 1e3) * (idr - s[0]) * dt; cq.x += P.Kpc / (P.Tic / 1e3) * (iqr - s[1]) * dt; }
     udc = ud; uqc = uq;
-    if (k % rec === 0) { const M = kM * s[1]; R.t.push(t); R.n.push(toRpm(s[2])); R.nref.push(toRpm(nr)); R.M.push(M); R.Mz.push(loadTorque(P.load, M0, s[2], Wb, M)); R.id.push(s[0]); R.iq.push(s[1]); R.idr.push(idr); R.iqr.push(iqr); R.u.push(Math.hypot(s[3], s[4])); R.umax.push(Umax); }
+    if (k % rec === 0) { const M = kM * s[1]; R.t.push(t); R.n.push(toRpm(s[2])); R.nref.push(toRpm(nr)); R.M.push(M); R.Mz.push(loadTorque(P.load, M0, s[2], Wb, M)); R.id.push(s[0]); R.iq.push(s[1]); R.idr.push(idr); R.iqr.push(iqr); R.u.push(Math.hypot(s[3], s[4])); R.umax.push(Umax); R.th.push(th); R.ud.push(s[3]); R.uq.push(s[4]); }
+    th += P.pp * s[2] * dt;
     rk4(s, dt, fn, K);
   }
   R.Umax = Umax; return R;
@@ -316,7 +318,7 @@ function simStep(P) {
     o[2] = y[3]; o[3] = (M - Mz) / J;
   };
   const chop = (ref, i) => ref !== 0 ? (ref - i > 0 ? P.U : -P.U) : (Math.abs(i) > 0.01 ? -Math.sign(i) * P.U : -P.Rw * i);
-  const R = { t: [], cmd: [], pos: [], iA: [], iB: [], M: [], n: [], fs: [] };
+  const R = { t: [], cmd: [], pos: [], iA: [], iB: [], M: [], n: [], fs: [], rA: [], rB: [] };
   for (let k = 0; k <= N; k++) {
     const t = k * dt;
     fs = t < P.t1 ? 0 : P.f0 + (P.f1 - P.f0) * Math.min(1, (t - P.t1) / Math.max(P.tr, 1e-6));
@@ -328,7 +330,7 @@ function simStep(P) {
     if (k % rec === 0) {
       const sn = Math.sin(Nr * s[2]), cs = Math.cos(Nr * s[2]);
       R.t.push(t); R.cmd.push(cnt * stepAng * 180 / Math.PI); R.pos.push(s[2] * 180 / Math.PI); R.iA.push(s[0]); R.iB.push(s[1]);
-      R.M.push(P.Km * (-s[0] * sn + s[1] * cs)); R.n.push(toRpm(s[3])); R.fs.push(fs);
+      R.M.push(P.Km * (-s[0] * sn + s[1] * cs)); R.n.push(toRpm(s[3])); R.fs.push(fs); R.rA.push(rA); R.rB.push(rB);
     }
     rk4(s, dt, fn, K);
   }
@@ -346,7 +348,7 @@ function srmL(P, ang) {                                                 /* ang v
 function simSRM(P) {
   const W = toRad(P.n), degPerS = W * 180 / Math.PI, periods = 4, Tend = periods * 90 / degPerS, dt = Math.min(2e-6, Tend / 400000), N = Math.round(Tend / dt);
   const psi = [0, 0, 0], on = [false, false, false];
-  const R = { t: [], iA: [], iB: [], iC: [], MA: [], M: [], uA: [], LA: [] };
+  const R = { t: [], iA: [], iB: [], iC: [], MA: [], M: [], uA: [], uB: [], uC: [], LA: [] };
   let Wd = 0, Wv = 0, Msum = 0, Mcnt = 0, Mmax = -Infinity, Mmin = Infinity;
   const rec = Math.max(1, Math.floor(N / periods / 1200));
   for (let k = 0; k <= N; k++) {
@@ -365,7 +367,7 @@ function simSRM(P) {
       if (k > N * (periods - 2) / periods) { const p = u * i; if (p > 0) Wd += p * dt; else Wv -= p * dt; }
       row.push([i, M, u, L]);
     }
-    if (k > N * (periods - 2) / periods) { Msum += Mt; Mcnt++; Mmax = Math.max(Mmax, Mt); Mmin = Math.min(Mmin, Mt); if (k % rec === 0) { R.t.push(ang - 180); R.iA.push(row[0][0]); R.iB.push(row[1][0]); R.iC.push(row[2][0]); R.MA.push(row[0][1]); R.M.push(Mt); R.uA.push(row[0][2]); R.LA.push(row[0][3] * 1e3); } }
+    if (k > N * (periods - 2) / periods) { Msum += Mt; Mcnt++; Mmax = Math.max(Mmax, Mt); Mmin = Math.min(Mmin, Mt); if (k % rec === 0) { R.t.push(ang - 180); R.iA.push(row[0][0]); R.iB.push(row[1][0]); R.iC.push(row[2][0]); R.MA.push(row[0][1]); R.M.push(Mt); R.uA.push(row[0][2]); R.uB.push(row[1][2]); R.uC.push(row[2][2]); R.LA.push(row[0][3] * 1e3); } }
   }
   R.Mavg = Msum / Mcnt; R.Mmax = Mmax; R.Mmin = Mmin; R.ER = Wd > 0 ? (Wd - Wv) / Wd : NaN; return R;
 }

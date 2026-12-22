@@ -20,7 +20,7 @@ function setTab(t) {
   const m = mod(), hasSim = !!m.sim;
   $('#work').hidden = !hasSim; $('#theory').hidden = !hasSim; $('#presetsWrap').hidden = !hasSim;
   $('#unhold').hidden = true;
-  if (!hasSim) $('#sim3').hidden = true;
+  if (!hasSim) { $('#sim3').hidden = true; $('#obv').hidden = true; OB.pl = null; }
   renderDeriv(); renderCards(); renderSnav();
   if (hasSim) { renderPresets(); renderCtl(); run(); }
   document.title = 'Simulátor pohonů ZPO';
@@ -137,7 +137,7 @@ function setCursor(i) {
     for (const b of p.lg.querySelectorAll('b[data-k]')) { const se = p.s.find(x => x.k === b.dataset.k); b.textContent = se && RES[se.k] ? fmt(RES[se.k][idx], p.d) : ''; }
   }
   $('#status').textContent = i == null ? statusText : `${xu === '°' ? 'φ' : 't'} = ${fmt(RES.t[i], xu === 's' ? 3 : 1)} ${xu} · hodnoty v legendách platí pro tento okamžik`;
-  drawXYmain();
+  drawXYmain(); obDraw(idx);
 }
 const plotRO = new ResizeObserver(() => drawAll());
 function drawAll() { if (!RES) return; PL.forEach(drawPlot); setCursor(cursor); }
@@ -199,7 +199,7 @@ function run() {
   if (bad) $('#warn').textContent = 'Simulace se numericky rozkmitala. Zmenšete zesílení regulátorů nebo vraťte výchozí hodnoty.';
   RES = R; statusText = `Výpočet ${fmt(ms, 0)} ms · ${fmt(R.t.length, 0)} bodů${m.step ? ' · krok ' + m.step : ''}`;
   $('#status').textContent = statusText;
-  cursor = null; buildPlots(); drawAll(); renderTiles(); $('#theory').innerHTML = '<div class="wrap">' + m.theory(st) + '</div>'; save(); g3Sim();
+  cursor = null; buildPlots(); drawAll(); renderTiles(); $('#theory').innerHTML = '<div class="wrap">' + m.theory(st) + '</div>'; save(); g3Sim(); obRun();
 }
 function renderTiles() {
   let t = []; try { t = mod().tiles(S[tab], RES); } catch (e) { t = []; }
@@ -214,7 +214,7 @@ function typeset(el) {
   else if (texTries++ < 60) setTimeout(() => typeset(el), 250);
 }
 /* schémata: SVG z FIG, indexy x_y v textu na dolní index */
-const figSub = s => s.replace(/>([^<]*)</g, (m0, t) => '>' + t.replace(/([A-Za-zΦΨψωΩδφϑμτξ0-9*′])_([A-Za-z0-9μσδβαρΦΩ]+)/g, '$1<tspan baseline-shift="sub" font-size="75%">$2</tspan>') + '<');
+const figSub = s => s.replace(/>([^<]*)</g, (m0, t) => '>' + t.replace(/([A-Za-zΦΨψωΩδφϑμτξ0-9*′])_([A-Za-z0-9μσδβαρΦΩψ]+)/g, '$1<tspan baseline-shift="sub" font-size="75%">$2</tspan>') + '<');
 function figHTML(n) { if (!FIG[n]) return ''; const s = figSub(FIG[n]()), cap = (s.match(/aria-label="([^"]*)"/) || [])[1] || ''; return s + `<figcaption>${cap}</figcaption>`; }
 function fillFigs(el) { el.querySelectorAll('[data-fig]').forEach(f => { try { f.innerHTML = figHTML(f.dataset.fig); } catch (e) { f.remove(); } }); }
 /* viewBox podle skutečného obsahu, aby žádný popisek nebyl oříznutý */
@@ -238,13 +238,14 @@ function renderDeriv() {
   addDopl(el); wideArts(el);
   fillFigs(el); fitFigs(el);
   if (m.after) try { m.after(el); } catch (e) {}
+  try { filtInit(el); } catch (e) {}
   typeset(el);
 }
 
 /* ---------- navigace v kapitole ---------- */
 function renderSnav() {
   const n = $('#snav'), m = mod(), sim = !!m.sim, it = [];
-  if (DOPL[tab]) it.push(['sum', 'Souhrn']); if (m.tpl) it.push(['deriv', 'Výklad']); if (sim) it.push(['work', 'Simulace a 3D'], ['theory', 'Co vyzkoušet']); if (m.tpl && $('#cards').innerHTML) it.push(['cards', 'Otázky']);
+  if (DOPL[tab]) it.push(['sum', 'Souhrn']); if (m.tpl) it.push(['deriv', 'Výklad']); if (sim) it.push(['work', tab === 'men' || tab === 'reg' ? 'Simulace' : 'Simulace a 3D'], ['theory', 'Co vyzkoušet']); if (m.tpl && $('#cards').innerHTML) it.push(['cards', 'Otázky']);
   n.hidden = it.length < 2; n.innerHTML = it.map(([k, t]) => `<a href="#${k}" data-sn="${k}">${t}</a>`).join('');
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-sn]'); if (!a) return; e.preventDefault(); const t = a.dataset.sn === 'deriv' ? $('#deriv .toc') || $('#deriv') : document.getElementById(a.dataset.sn); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 58, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
@@ -255,7 +256,7 @@ function cardHTML(c, i) {
   const [ch, q, a, link] = c, id = 'c' + i;
   return `<details class="qc${known[id] ? ' known' : ''}" data-id="${id}"><summary><span class="chn">kap. ${ch}</span>${sub(q)}</summary><div class="ans"><p>${sub(a)}</p><div class="qa">${link ? `<button type="button" class="btn" data-load="${link}">Ověřit v simulaci</button>` : ''}<label class="chk"><input type="checkbox" data-known="${id}"${known[id] ? ' checked' : ''}><span>Umím</span></label></div></div></details>`;
 }
-const ZK_TAB = { ser: 'dc', spec: 'men', uvod: 'jed' };
+const ZK_TAB = { ser: 'dc', spec: 'men', men: 'men', uvod: 'jed' };
 let opakCh = 'all', opakOrder = null;
 function renderCards() {
   const m = mod(), el = $('#cards');
