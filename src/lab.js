@@ -1,5 +1,5 @@
 /* ===== Laboratoř: stroj simulovaný živě, motor i generátor ===== */
-const LAB = { m: 'am', gen: false, sp: 0.2, J: 1, load: 0, lt: 'react', run: true };
+const LAB = { m: 'am', gen: false, sp: 0.2, J: 1, load: 0, lt: 'react', run: true, ideal: false };
 const LAB_AM = { src: 'sit', on: false, yd: 'D', rev: false, dcb: false, Rp: 0, fset: 50, ramp: 25 };
 const LAB_DC = { mode: 'u', on: false, U: 440, Rp: 0, kf: 100, nset: 1500, Imax: 200 };
 const LAB_SM = { on: false, exc: false, Ui: 1.2 };
@@ -42,6 +42,8 @@ function labMz(W) {                                                      /* zát
   if (LAB.lt === 'pot') return M0;
   return null;                                                            /* pasivní tření */
 }
+/* mechanické ztráty motoru (u generátoru jsou v primeMover): tření v ložiskách 1 % M_N, ventilace 2 % M_N při jmenovitých otáčkách */
+function mechLoss(W) { if (LAB.ideal || L.gen) return 0; const x = W / labWb(); return L.MN * (0.01 * Math.tanh(x / 0.005) + 0.02 * x * Math.abs(x)); }
 function passive(Mm, W, M0) { if (Math.abs(W) > 1e-3 * labWb()) return M0 * Math.sign(W); return clamp(Mm, -M0, M0); }
 function rk4s(s, dt, fn, K, tmp) {
   const n = s.length; fn(s, K[0]);
@@ -79,20 +81,22 @@ function stepAM(dt) {
     const W = s[4], tau = L2 / R2, w = pp * W, a = s[2], b = s[3];
     s[2] += dt * (-a / tau - w * b); s[3] += dt * (-b / tau + w * a); s[0] = Lh / L2 * s[2]; s[1] = Lh / L2 * s[3];
     if (gen) { s[4] = W + dt * (-labMz(W) - P.B * W) / P.J; L.Mp = primeMover(W).Mp; }
-    else { let Mz = labMz(W); if (Mz === null) Mz = passive(0, W, Mz0); const Wn = W + dt * (-Mz - P.B * W) / P.J; s[4] = (LAB.lt === 'react' && Mz0 && Math.sign(Wn) !== Math.sign(W)) ? 0 : Wn; }
+    else { let Mz = labMz(W); if (Mz === null) Mz = passive(0, W, Mz0); Mz += mechLoss(W); const Wn = W + dt * (-Mz - P.B * W) / P.J; s[4] = (LAB.lt === 'react' && Mz0 && Math.sign(Wn) !== Math.sign(W)) ? 0 : Wn; }
     return { M: 0, i: 0, u: 0, p: 0, q: 0, ia: 0, ib: 0, ra: (L1 * s[2] - Lh * s[0]) / D, rb: (L1 * s[3] - Lh * s[1]) / D, ua: 0, R1, R2 };
   }
   const fn = (y, o) => {
     const i1a = (L2 * y[0] - Lh * y[2]) / D, i1b = (L2 * y[1] - Lh * y[3]) / D, i2a = (L1 * y[2] - Lh * y[0]) / D, i2b = (L1 * y[3] - Lh * y[1]) / D, w = pp * y[4];
     o[0] = ua - R1 * i1a; o[1] = ub - R1 * i1b; o[2] = -R2 * i2a - w * y[3]; o[3] = -R2 * i2b + w * y[2];
     const Mm = 1.5 * pp * (y[0] * i1b - y[1] * i1a) - P.B * y[4];
-    let Mz = labMz(y[4]); if (Mz === null) Mz = passive(Mm, y[4], Mz0);
+    let Mz = labMz(y[4]); if (Mz === null) Mz = passive(Mm, y[4], Mz0); Mz += mechLoss(y[4]);
     o[4] = (Mm - Mz) / P.J;
   };
   rk4s(s, dt, fn, L.K, L.tmp);
   const i1a = (L2 * s[0] - Lh * s[2]) / D, i1b = (L2 * s[1] - Lh * s[3]) / D;
   if (gen) L.Mp = primeMover(s[4]).Mp;
-  return { M: 1.5 * pp * (s[0] * i1b - s[1] * i1a), i: Math.hypot(i1a, i1b) * kv, u: Math.hypot(ua, ub) / kv, p: 1.5 * (ua * i1a + ub * i1b), q: 1.5 * (ub * i1a - ua * i1b), ia: i1a, ib: i1b, ra: (L1 * s[2] - Lh * s[0]) / D, rb: (L1 * s[3] - Lh * s[1]) / D, ua, R1, R2 };
+  /* napětí je v kroku konstantní, proud je z konce kroku: pro výkon natočit napětí o půl kroku */
+  let pa = ua, pb = ub; if (mode === 'ac') { const h = L.th + TAU * L.f * dt / 2; pa = L.uamp * Math.cos(h); pb = L.uamp * Math.sin(h); }
+  return { M: 1.5 * pp * (s[0] * i1b - s[1] * i1a), i: Math.hypot(i1a, i1b) * kv, u: Math.hypot(ua, ub) / kv, p: 1.5 * (pa * i1a + pb * i1b), q: 1.5 * (pb * i1a - pa * i1b), ia: i1a, ib: i1b, ra: (L1 * s[2] - Lh * s[0]) / D, rb: (L1 * s[3] - Lh * s[1]) / D, ua, R1, R2 };
 }
 function stepDC(dt) {
   const P = L.P, d = L.d, s = L.s, C = LAB_DC, reg = C.mode === 'reg';    /* s: i, Ω, i_f, u měniče */
@@ -109,7 +113,7 @@ function stepDC(dt) {
     const xi = d.xiN * y[2] / d.ifN, u = reg ? y[3] : ucmd;
     o[0] = C.on ? (u - Rt * y[0] - xi * y[1]) / d.Ld : 0;
     const Mm = xi * y[0] - P.B * y[1];
-    let Mz = labMz(y[1]); if (Mz === null) Mz = passive(Mm, y[1], Mz0);
+    let Mz = labMz(y[1]); if (Mz === null) Mz = passive(Mm, y[1], Mz0); Mz += mechLoss(y[1]);
     o[1] = (Mm - Mz) / P.J; o[2] = (uf - P.Rf * y[2]) / P.Lf; o[3] = reg ? (ucmd - y[3]) / (P.tmu / 1e3) : 0;
   };
   if (!C.on) s[0] = 0;
@@ -148,7 +152,7 @@ function stepSM(dt) {
   let M = 0;
   if (S.on) M = smTorque(P, b, Ui) + smDamper(P, sl);
   {
-    let Mz = labMz(L.nu * L.ws); if (Mz === null) Mz = passive(M, L.nu * L.ws, Mz0);
+    let Mz = labMz(L.nu * L.ws); if (Mz === null) Mz = passive(M, L.nu * L.ws, Mz0); Mz += mechLoss(L.nu * L.ws);
     const nn = L.nu + dt * (M - Mz) / P.TN;
     L.nu = (!gen && LAB.lt === 'react' && Mz0 && !S.on && Math.sign(nn) !== Math.sign(L.nu)) ? 0 : nn;
     if (gen) L.Mp = primeMover(L.nu * L.ws).Mp;
@@ -335,7 +339,7 @@ function labLoadHTML() {
 ${turb ? vSl + `<p class="note">${note}</p>` : `<div class="lrow">${tg('drv', G_DC.drvOn, G_DC.drvOn ? 'Vypnout pohonný motor' : 'Zapnout pohonný motor')}${seg('data-lns', String(G_DC.ns), [['1000', 'n_s 1000'], ['1500', '1500'], ['3000', '3000 ot/min']])}</div><p class="note">Asynchronní motor má tvrdou charakteristiku: se zatížením dynama otáčky klesnou jen o skluz.</p>`}</div>`;
     return `<div class="lgrp"><p class="lgh">Turbína</p>${vSl}<p class="note">${note}</p></div>`;
   }
-  return `<div class="lgrp"><p class="lgh">Zátěž</p><div class="lrow">${seg('data-llt', LAB.lt, [['react', 'tření (pasivní)'], ['pot', 'jeřáb (aktivní)'], ['fan', 'ventilátor']])}</div>${sl('load', 'Zátěžný moment', 0, 300, 5, LAB.load, '% M_N')}</div>`;
+  return `<div class="lgrp"><p class="lgh">Zátěž</p><div class="lrow">${seg('data-llt', LAB.lt, [['react', 'tření (pasivní)'], ['pot', 'jeřáb (aktivní)'], ['fan', 'ventilátor']])}</div>${sl('load', 'Zátěžný moment', 0, 300, 5, LAB.load, '% M_N')}<label class="chk"><input type="checkbox" id="lb-ideal"${LAB.ideal ? ' checked' : ''}> zanedbat mechanické ztráty (tření, ventilace)</label><p class="note">${sub(L.m === 'sm' ? 'Ztráty: ložiska 1 % M_N, ventilace 2 % M_N při jmenovitých otáčkách. Synchronní motor drží otáčky pole i s nimi; ztráty se projeví malým zátěžným úhlem β a činným příkonem naprázdno. Zátěž přidávejte postupně: prudký skok z 0 na 100 % ho může vyhodit ze synchronizmu (dynamická stabilita).' : L.m === 'dc' ? 'Ztráty: ložiska 1 % M_N, ventilace 2 % M_N při jmenovitých otáčkách. Proto motor i při zátěži 0 % odebírá malý proud naprázdno a otáčky jsou kousek pod U/(CΦ).' : 'Ztráty: ložiska 1 % M_N, ventilace 2 % M_N při jmenovitých otáčkách. Proto má motor i při zátěži 0 % malý skluz. Po zanedbání není co překonávat a motor dojde až na synchronní otáčky (ideální chod naprázdno).')}</p></div>`;
 }
 function labTips() {
   const li = a => `<ul class="ltips">${a.map(x => `<li>${sub(x)}</li>`).join('')}</ul>`;
@@ -380,7 +384,7 @@ function renderLab(el) {
 <div class="lcds">${extra.map(([k, t, u]) => `<div class="meter sm"><p>${sub(t)}</p><div class="lcd"><span id="lcx-${k}">0</span><small>${u}</small></div></div>`).join('')}</div>
 <div class="lchart"><canvas id="lb-cv" aria-label="Průběh otáček, proudu a momentu za poslední 3 sekundy"></canvas><p class="note">Poslední 3 s simulace: <span class="k-n">■ otáčky</span> <span class="k-i">■ proud</span> <span class="k-m">■ moment</span>${L.m === 'am' && !L.gen ? ' <span class="k-n">┅ otáčky podle ustálené charakteristiky M(n)</span>' : ''} (každá veličina ve stupnici svého měřáku)</p></div>
 <div class="cols2"><div><h3>Co zkusit</h3>${labTips()}</div><div><h3>Záznam</h3><ol id="lb-ev" class="lev"></ol></div></div></div>`;
-  labCol = null; labLogDraw(); labDraw(); labStartLoop();
+  labCol = null; labLogDraw(); labDraw(); labStartLoop(); if (IV.d3) g3Lab(); else g3Drop();
 }
 function labLogAdd(t) { labLog.unshift(`<li class="done"><b>${fmt(L.t, 2)} s</b> ${t}</li>`); labLog = labLog.slice(0, 10); labLogDraw(); }
 function labLogDraw() { const e = $('#lb-ev'); if (e) e.innerHTML = labLog.join('') || '<li>Zatím nic; zapněte stroj.</li>'; }
@@ -393,7 +397,7 @@ function labColors() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { labCol = null; });
 function labDraw() {
-  if (!L || !$('#lab-rot')) return;
+  if (!L || !$('#lb-inside')) return;
   const m = L.meas, dc = L.m === 'dc', sm = L.m === 'sm', g = L.gen;
   const set = (id, v, d) => { const e = document.getElementById(id); if (e) e.textContent = isFinite(v) ? fmt(Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v, d) : '–'; };
   const txt = (id, t) => { const e = document.getElementById(id); if (e) e.innerHTML = lsub(t); };
@@ -402,8 +406,8 @@ function labDraw() {
   else if (dc) { set('lcx-x1', m.x1, 0); set('lcx-x2', m.x2, 2); set('lcx-x3', m.x3, 1); set('lcx-Mp', m.Mp, 0); }
   else { set('lcx-x1', m.x1, 1); set('lcx-x2', m.x2, 1); set('lcx-x3', m.x3, 1); set('lcx-pg', -(m.p || 0) / 1e3, 1); set('lcx-qg', (m.q || 0) / 1e3, 1); set('lcx-Mp', m.Mp, 1); }
   set('lcx-t', L.t, 1);
-  $('#lab-rot').setAttribute('transform', `rotate(${(-L.thv * 180 / Math.PI % 360).toFixed(2)} 260 260)`);
-  labInsideUpdate(); labDiagUpdate();
+  if ($('#lab-rot')) $('#lab-rot').setAttribute('transform', `rotate(${(-L.thv * 180 / Math.PI % 360).toFixed(2)} 260 260)`);
+  labInsideUpdate(); labDiagUpdate(); if (IV.d3) g3Kick();
   if (dc) txt('lab-if', 'I_f = ' + fmt(L.s[2], 2) + ' A');
   if (!dc && !sm && !g && LAB_AM.src === 'mf' && !LAB_AM.dcb) txt('lab-srcv', 'f = ' + fmt(L.f, 0) + ' Hz');
   const W = dc ? L.s[1] : sm ? L.nu * L.ws : L.s[4];
@@ -441,7 +445,7 @@ function labChart() {
 }
 function labLoop(ts) {
   labRaf = 0;
-  if (tab !== 'lab' || !L || !$('#lab-rot')) { labLast = 0; return; }
+  if (tab !== 'lab' || !L || !$('#lb-inside')) { labLast = 0; return; }
   const dt = labLast ? Math.min(0.05, (ts - labLast) / 1000) : 0; labLast = ts;
   if (LAB.run && dt > 0) { labAdvance(dt * LAB.sp); labScnTick(); }
   labDraw();
@@ -506,6 +510,7 @@ document.addEventListener('change', e => {
     labLogAdd(sub(names[k]) + ' ' + e.target.value); $('.lstage').innerHTML = labBench(); return;
   }
   if (id === 'lb-m') { SCN = null; LAB.m = e.target.value; L = null; renderLab($('#cards')); }
+  else if (id === 'lb-ideal') { LAB.ideal = e.target.checked; labLogAdd(LAB.ideal ? 'mechanické ztráty zanedbány' : 'mechanické ztráty se počítají'); }
   else if (id === 'lb-sp') LAB.sp = +e.target.value;
   else if (id === 'lb-J') { LAB.J = +e.target.value; L = null; renderLab($('#cards')); labLogAdd('setrvačnost ' + fmt(LAB.J, 1) + '× (začíná se znovu)'); }
 });
@@ -590,7 +595,7 @@ const LAB_SCN = [
     { w: () => mS() < 0.05, t: 0.5, s: 'Motor se rozběhl těsně pod synchronní otáčky; skluz je několik procent.' },
     { t: 0.1, a: () => { LAB_SM.exc = true; }, s: 'Zapnuto buzení: rotor se „vtáhne“ do synchronizmu (zaskočí), skluz je nula a zátěžný úhel β se ustálí po tlumeném kývání.' },
     { t: 3, s: 'Motor běží synchronně. Konec scénáře.' }] },
-  { g: 'Synchronní motor', id: 'sm-pullout', n: 'Vypadnutí ze synchronizmu přetížením', m: 'sm', sp: 0.5, init: () => { LAB.load = 30; LAB_SM.Ui = 1.2; LAB.lt = 'pot'; }, steps: [
+  { g: 'Synchronní motor', id: 'sm-pullout', n: 'Vypadnutí ze synchronizmu přetížením', m: 'sm', sp: 0.5, init: () => { LAB.load = 30; LAB_SM.Ui = 1.2; }, steps: [
     { t: 0.3, a: () => { LAB_SM.on = true; }, s: 'Asynchronní rozběh.' },
     { w: () => mS() < 0.05, t: 0.3, a: () => { LAB_SM.exc = true; }, s: 'Buzení zapnuto, motor v synchronizmu.' },
     { t: 2.5, a: () => { LAB.load = 80; }, s: 'Zátěž 0,8 p.j.: zátěžný úhel β vzroste.' },
@@ -598,9 +603,10 @@ const LAB_SCN = [
     { t: 2.5, a: () => { LAB.load = 140; }, s: '1,4 p.j.: zátěž je nad statickou mezí. Motor vypadne ze synchronizmu: β roste nad 180°, moment i proud prudce kmitají, rotor prokluzuje.' },
     { t: 3, a: () => { LAB.load = 30; }, s: 'Odlehčení: tlumič a moment stroje ho mohou znovu vtáhnout do synchronizmu.' },
     { t: 3, s: 'Konec scénáře. V provozu by ochrana při ztrátě synchronizmu motor odpojila.' }] },
-  { g: 'Synchronní motor', id: 'sm-v', n: 'V-křivka: změna buzení při stálé zátěži', m: 'sm', sp: 0.5, init: () => { LAB.load = 50; LAB_SM.Ui = 1.0; }, steps: [
+  { g: 'Synchronní motor', id: 'sm-v', n: 'V-křivka: změna buzení při stálé zátěži', m: 'sm', sp: 0.5, init: () => { LAB.load = 20; LAB_SM.Ui = 1.0; }, steps: [
     { t: 0.3, a: () => { LAB_SM.on = true; }, s: 'Asynchronní rozběh.' },
-    { w: () => mS() < 0.05, t: 0.3, a: () => { LAB_SM.exc = true; }, s: 'Buzení zapnuto (U_i = 1,0), motor v synchronizmu se zátěží 0,5 p.j.' },
+    { w: () => mS() < 0.05, t: 0.3, a: () => { LAB_SM.exc = true; }, s: 'Buzení zapnuto (U_i = 1,0), motor se vtáhne do synchronizmu.' },
+    { t: 1.5, a: () => { LAB.load = 50; }, s: 'Zátěž 0,5 p.j.; ta už zůstane stejná.' },
     { t: 2.5, a: () => { LAB_SM.Ui = 0.7; }, s: 'Podbuzení (U_i = 0,7): motor odebírá jalový výkon (Q > 0), proud vzroste, účiník je induktivní. Zátěžný úhel se zvětšil.' },
     { t: 2.5, a: () => { LAB_SM.Ui = 1.15; }, s: 'U_i ≈ 1,15: blízko minima proudu, cos φ ≈ 1 (dno V-křivky).' },
     { t: 2.5, a: () => { LAB_SM.Ui = 1.7; }, s: 'Přebuzení (U_i = 1,7): motor dodává jalový výkon (Q < 0), chová se jako kondenzátor a může kompenzovat účiník továrny. Proud zase roste.' },

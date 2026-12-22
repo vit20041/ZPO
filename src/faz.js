@@ -118,8 +118,9 @@ function renderFaz(el) {
   const F = FAZ[fazK], v = fazV[fazK];
   el.innerHTML = `<div class="wrap"><h2>Fázorové diagramy</h2><p class="lead">Posuvníky mění proměnné a diagram se hned překreslí. Černě napětí, červeně proudy, modře úbytky napětí.</p>
 <div class="cbar"><span class="seg" role="group" aria-label="Stroj">${Object.entries(FAZ).map(([k, f]) => `<button type="button" data-fzk="${k}" aria-pressed="${k === fazK}">${f.n}</button>`).join('')}</span></div>
+<h3>Jak diagram číst</h3><p class="fztx">${sub(F.txt)}</p>
 <div class="fzgrid"><div><figure class="sch fz" id="fz-svg"></figure><div id="fz-sch"></div></div><div class="fzctl"><div class="fzrows">${F.p.map(p => fazRow(p, v)).join('')}</div><table class="fzout" id="fz-out"></table><p class="note" id="fz-note"></p></div></div>
-<h3>Jak diagram číst</h3><p>${sub(F.txt)}</p></div>`;
+</div>`;
   fazDraw();
 }
 function fazDraw() {

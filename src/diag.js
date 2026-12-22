@@ -59,7 +59,7 @@ function labDiagUpdate() {
     /* P(β) v generátorové konvenci, metoda rovnosti ploch */
     const Pg = x => Ui * Math.sin(x) / P.Xd + 0.5 * (1 / P.Xq - 1 / P.Xd) * Math.sin(2 * x);
     const pts = dgMemo('pb', Ui, () => { const q = []; for (let k = -180; k <= 180; k += 3) q.push([k, Pg(k * Math.PI / 180)]); return q; });
-    const Pe = Pg(dg), Pm = gen ? (L.Mp - 0.1 * L.nu * Math.abs(L.nu)) : -(LAB.load / 100);
+    const Pe = Pg(dg), Pm = gen ? (L.Mp - 0.1 * L.nu * Math.abs(L.nu)) : -(LAB.load / 100 + mechLoss(L.nu * L.ws));
     let d0 = NaN; { let lo = -Math.PI / 2, hi = Math.PI / 2; if (Pg(lo) < Pm && Pg(hi) > Pm) { for (let it = 0; it < 40; it++) { const md = (lo + hi) / 2; if (Pg(md) < Pm) lo = md; else hi = md; } d0 = lo; } }
     const fills = [];
     if (on && isFinite(d0) && Math.abs(dg - d0) > 0.02 && Math.abs(dg) < Math.PI) {
@@ -95,7 +95,7 @@ function labDiagUpdate() {
     const Rp = L.gen ? 0 : LAB_AM.Rp, P = { ...L.P, R2: L.P.R2 + Rp }, ua = L.uamp || 0, f = L.f || 0;
     const key = 'am' + Rp + '|' + Math.round(ua) + '|' + f.toFixed(1);
     const crv = dgMemo('amc', key, () => Math.abs(f) > 0.3 && ua > 1 ? imCurve(P, L.d, ua, f, -2000, 2000) : []);
-    const Mz = []; for (let n = -2000; n <= 2000; n += 50) { const v = labMz(toRad(n)); Mz.push([v === null ? (n ? LAB.load / 100 * L.MN * Math.sign(n) : 0) : v, n]); }
+    const Mz = []; for (let n = -2000; n <= 2000; n += 50) { const v = labMz(toRad(n)); Mz.push([(v === null ? (n ? LAB.load / 100 * L.MN * Math.sign(n) : 0) : v) + mechLoss(toRad(n)), n]); }
     const lim = Math.min(400, Math.max(200, ...crv.map(q => Math.abs(q[0])))) * 1.05;
     put('dch', miniPlot({ xr: [-lim, lim], yr: [-2000, 2000], xl: 'M [N·m]', yl: 'n [ot/min]', curves: [{ pts: crv, c: 'mc1', t: L.gen ? 'stroj' : 'motor', tAt: 150 }, { pts: Mz, c: 'mld', t: L.gen ? 'turbína' : 'zátěž', tAt: 72 }], pts: [{ x: me.M, y: me.n }], al: 'Momentová charakteristika' }));
     const sit = L.gen ? G_AM.on : LAB_AM.on && !LAB_AM.dcb;
@@ -112,7 +112,7 @@ function labDiagUpdate() {
     } else {
       const reg = LAB_DC.mode === 'reg', xi = d.xiN * L.s[2] / d.ifN, U = reg ? L.s[3] : LAB_DC.U, R = P.Rd + (reg ? 0 : LAB_DC.Rp);
       const line = xi > 0.05 && LAB_DC.on ? [-600, 600].map(M => [M, toRpm((U - R * M / xi) / xi)]) : [];
-      const Mz = []; for (let n = -2000; n <= 2000; n += 50) { const v = labMz(toRad(n)); Mz.push([v === null ? LAB.load / 100 * L.MN * Math.sign(n || 1) : v, n]); }
+      const Mz = []; for (let n = -2000; n <= 2000; n += 50) { const v = labMz(toRad(n)); Mz.push([(v === null ? LAB.load / 100 * L.MN * Math.sign(n || 1) : v) + mechLoss(toRad(n)), n]); }
       put('dch', miniPlot({ xr: [-600, 600], yr: [-2000, 2000], xl: 'M [N·m]', yl: 'n [ot/min]', curves: [{ pts: line, c: 'mc1', t: reg ? 'okamžité u_q' : 'U = ' + fmt(U, 0) + ' V', tAt: 1 }, { pts: Mz, c: 'mld', t: 'zátěž', tAt: 70 }], pts: [{ x: me.M, y: me.n }], al: 'Mechanická charakteristika' }));
     }
   }

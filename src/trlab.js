@@ -105,6 +105,7 @@ function renderTr(el) {
 <label>Zpomalení<select id="tr-sp">${[[0.1, '10×'], [0.05, '20×'], [0.02, '50×'], [0.01, '100×'], [0.005, '200×'], [0.002, '500×']].map(([v, t]) => `<option value="${v}"${+v === TR.sp ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
 <span class="lrun"><button type="button" class="btn big" id="tr-go">${TR.run ? '❚❚ Pozastavit' : '▶ Pokračovat'}</button><button type="button" class="btn" id="tr-re">↺ Znovu</button></span></div>
 ${trPresetHTML()}
+<div class="lgrp"><div class="lrow ivw"><b class="lgh">3D model</b><span class="seg">${[[0, 'jednofázový (měřený)'], [1, 'trojfázový jádrový']].map(([k, t]) => `<button type="button" data-tr3k="${k}" aria-pressed="${!!k === TR3.k}">${t}</button>`).join('')}</span></div><div id="tr-3d"></div></div>
 <div class="lctl"><div id="tr-ctl">${trCtlHTML()}</div><div class="lgrp"><p class="lgh">Zapojení</p><div id="tr-sch">${trSchSVG()}</div></div></div>
 <div class="lcds">${[['U1', 'U₁', 'V'], ['I1', 'I₁', 'A'], ['P1', 'P₁', 'W'], ['U2', 'U₂', 'V'], ['I2', 'I₂', 'A'], ['P2', 'P₂', 'W'], ['ipk', 'špička i₁ (0,5 s)', 'A'], ['t', 'čas', 's']].map(([k, t, u]) => `<div class="meter sm"><p>${t}</p><div class="lcd"><span id="trx-${k}">0</span><small>${u}</small></div></div>`).join('')}</div>
 <div class="ldiag"><div class="lgrp ldg dosc"><p class="lgh">Osciloskop</p><div class="lrow osct"><label>Časová základna<select id="tr-w">${[[0.04, '40 ms'], [0.1, '100 ms'], [0.4, '400 ms'], [1.2, '1,2 s']].map(([v, t]) => `<option value="${v}"${v === TR.win ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -114,7 +115,7 @@ ${[['u1', 'napětí u₁', 'mut'], ['i1', 'proud i₁', 'a'], ['i2', 'proud i₂
 <div class="lgrp ldg"><p class="lgh">Vyhodnocení měření</p><div id="tr-ev2" class="dgb"></div></div></div>
 <div class="cols2"><div class="lgrp"><p class="lgh">Záznam</p><ul class="lev" id="tr-ev"></ul></div><div class="lgrp"><p class="lgh">Na co se dívat</p><ul class="lt"><li>${sub('Naprázdno teče jen asi 4 % I_N a proud není sinusový (sycení): je špičatý.')}</li><li>${sub('Nakrátko stačí asi 5 % napětí na jmenovitý proud; wattmetr pak ukazuje ztráty ve vinutí.')}</li><li>Zapnutí v nule napětí s remanencí dá ráz až desetinásobku jmenovitého proudu, zapnutí ve vrcholu skoro žádný.</li><li>${sub('Při kapacitní zátěži je U₂ větší než naprázdno.')}</li></ul></div></div>
 ${tr3HTML()}${trParHTML()}</div>`;
-  trDrawStatic(); tr3Draw(); trParDraw(); trStart();
+  trDrawStatic(); tr3Draw(); trParDraw(); trStart(); g3Mount($('#tr-3d'), g3Trafo(TR3.k));
 }
 function trSchSVG() {
   const l = TR.load, Z = l === 'open' ? '' : l === 'short' ? '<path d="M470 40V140" class="lw"/>' : `<rect x="455" y="62" width="30" height="56" class="lfe"/><text x="500" y="95" class="b">Z (${TR.ch === 'ind' ? 'R+L' : 'R+C'})</text>`;
@@ -140,6 +141,7 @@ function trDrawStatic() {
 }
 let TRBH = null;
 function trDraw() {
+  g3Kick();
   const P = TRP, m = TS.m, set = (k, v, d) => { const e = document.getElementById('trx-' + k); if (e) e.textContent = fmt(v, d); };
   set('U1', m.U1, 1); set('I1', m.I1, m.I1 < 10 ? 2 : 1); set('P1', m.P1, 0); set('U2', m.U2, 1); set('I2', m.I2, m.I2 < 10 ? 2 : 1); set('P2', m.P2, 0); set('ipk', m.ipk, 1); set('t', TS.t, 2);
   if (++dgTick % 3) return;

@@ -21,30 +21,30 @@ function labStatic(dt) {
   const P = L.P, Rp = LAB_AM.Rp; if (!LQP || LQP.Rp !== Rp || LQP.P !== P) LQP = { Rp, P, Q: { ...P, R2: P.R2 + Rp } };
   const W = L.qW, Mz0 = LAB.load / 100 * L.MN; let M = 0;
   if (L.uamp > 1 && Math.abs(L.f) > 0.3) { const sg = Math.sign(L.f), Wsa = TAU * Math.abs(L.f) / P.pp, sl = (Wsa - sg * W) / Wsa; M = Math.abs(sl) < 1e-9 ? 0 : sg * imSteady(LQP.Q, L.d, L.uamp, Math.abs(L.f), sl).M; }
-  let Mz = labMz(W); if (Mz === null) Mz = passive(M, W, Mz0);
+  let Mz = labMz(W); if (Mz === null) Mz = passive(M, W, Mz0); Mz += mechLoss(W);
   const Wn = W + dt * (M - Mz - P.B * W) / P.J;
   L.qW = (LAB.lt === 'react' && Mz0 && Math.sign(Wn) !== Math.sign(W) && W !== 0 && Math.abs(M) < Mz0) ? 0 : Wn;
 }
 /* tok výkonu: řádky vodopádu; v > 0 ve větvi „ztráta“ = výkon odchází */
 function labFlow(r, W, dW) {
-  const g = L.gen, F = [];
+  const g = L.gen, F = [], Pz = mechLoss(W) * (L.m === 'sm' ? L.nu : W);
   const node = (t, v) => F.push({ t, v }), loss = (t, v) => F.push({ t, v, l: 1 });
   if (L.m === 'am') {
     const P = L.P, Pin = r.p || 0, Pc1 = 1.5 * r.R1 * (r.ia * r.ia + r.ib * r.ib), Pc2 = 1.5 * r.R2 * (r.ra * r.ra + r.rb * r.rb), Pm = r.M * W, res = Pin - Pc1 - Pc2 - Pm, Pa = P.J * W * dW;
-    if (!g) { node('Příkon ze sítě P_1', Pin); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Výkon ve vzduchové mezeře P_δ', Pin - Pc1 - res); loss('Ztráty v rotoru 3R_2′I_2′² = s·P_δ', Pc2); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); node('Do zátěže M_z·Ω', Pm - Pa); }
+    if (!g) { node('Příkon ze sítě P_1', Pin); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Výkon ve vzduchové mezeře P_δ', Pin - Pc1 - res); loss('Ztráty v rotoru 3R_2′I_2′² = s·P_δ', Pc2); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); if (!LAB.ideal) loss('Mechanické ztráty (tření, ventilace)', Pz); node('Do zátěže M_z·Ω', Pm - Pa - Pz); }
     else { const p = primeMover(W), Pt = p.Mp * W, Pv = p.loss * W; node('Výkon turbíny', Pt); loss('Ventilační a třecí ztráty', Pv); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); node('Výkon na hřídeli', -Pm); loss('Ztráty v rotoru 3R_2′I_2′²', Pc2); loss('Ztráty ve vinutí statoru 3R_1I_1²', Pc1); loss('Změna energie magnetického pole', res); node('Do sítě −P_1', -Pin); }
     L.flowU = ['kW', 1e-3];
   } else if (L.m === 'dc') {
     const P = L.P, i = r.i, Pm = r.M * W, Pa = P.J * W * dW;
     if (!g) { const Rp = LAB_DC.mode === 'reg' ? 0 : LAB_DC.Rp, Pin = (r.u + Rp * i) * i, Pr = Rp * i * i, Pa2 = P.Rd * i * i, res = Pin - Pr - Pa2 - Pm;
-      node('Výkon ze zdroje U·I', Pin); loss('Předřadný odpor R_p·I²', Pr); loss('Ztráty v kotvě R_a·I²', Pa2); loss('Změna energie v indukčnosti kotvy', res); node('Vnitřní výkon U_i·I = M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); node('Do zátěže M_z·Ω', Pm - Pa); }
+      node('Výkon ze zdroje U·I', Pin); loss('Předřadný odpor R_p·I²', Pr); loss('Ztráty v kotvě R_a·I²', Pa2); loss('Změna energie v indukčnosti kotvy', res); node('Vnitřní výkon U_i·I = M·Ω', Pm); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); if (!LAB.ideal) loss('Mechanické ztráty (tření, ventilace)', Pz); node('Do zátěže M_z·Ω', Pm - Pa - Pz); }
     else { const p = primeMover(W), Pt = p.Mp * W, Pv = p.loss * W, Pi = -Pm, Pa2 = P.Rd * i * i, Pout = r.u * i, res = Pi - Pa2 - Pout;
       node('Výkon pohonu', Pt); loss('Ventilační a třecí ztráty', Pv); loss('Do setrvačnosti J·Ω·dΩ/dt', Pa); node('Vnitřní výkon U_i·I', Pi); loss('Ztráty v kotvě R_a·I²', Pa2); loss('Změna energie v indukčnosti', res); node('Do zátěže U·I', Pout); }
     L.flowU = ['kW', 1e-3];
   } else {
     const S = g ? G_SM : LAB_SM, nu = L.nu, Pm = r.M * nu, Pel = S.on ? r.c.P : 0, res = Pel - Pm;   /* p.j., P_el odebírané */
     const Pa1 = L.P.TN * nu * dW / L.ws;
-    if (!g) { node('Příkon ze sítě P', Pel); loss('Tlumič a kývání rotoru', res); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti', Pa1); node('Do zátěže', Pm - Pa1); }
+    if (!g) { node('Příkon ze sítě P', Pel); loss('Tlumič a kývání rotoru', res); node('Mechanický výkon M·Ω', Pm); loss('Do setrvačnosti', Pa1); if (!LAB.ideal) loss('Mechanické ztráty (tření, ventilace)', Pz); node('Do zátěže', Pm - Pa1 - Pz); }
     else { const p = primeMover(nu * L.ws), Pt = p.Mp * nu, Pv = p.loss * nu; node('Výkon turbíny', Pt); loss('Ventilační a třecí ztráty', Pv); loss('Do setrvačnosti', Pa1); node('Výkon na hřídeli', -Pm); loss('Tlumič a kývání rotoru', -Pm + Pel); node('Do sítě P', -Pel); }
     L.flowU = ['p.j.', 1];
   }

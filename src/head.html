@@ -64,7 +64,7 @@ sub{font-size:.72em}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.mn{height:340px}
 .cur{position:absolute;top:6px;bottom:22px;width:0;border-left:1px solid var(--red);pointer-events:none;display:none}
-svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+svg:not(mjx-container *):not(body > svg) text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 .side{display:grid;gap:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:10px}
 .tile{background:var(--soft);border-radius:8px;padding:10px 12px}
@@ -413,25 +413,49 @@ table.vz td:last-child{color:var(--mut);font-size:14.5px}
 .ctlg #cs-ctl select{width:100%;margin:4px 0 8px}.ctlg .ldiag{margin:0}
 .plane{width:100%;max-width:320px;display:block;margin:auto}.pl-uns{fill:var(--red);fill-opacity:.06}.pl-st{fill:var(--panel);stroke:var(--ink);stroke-width:1.2}.pl-x{stroke:var(--red);stroke-width:2.5}.pl-o{fill:none;stroke:var(--blu);stroke-width:2}
 .mini .mpt2{fill:var(--red)}
+
+/* pořadí kapitoly, souhrn, 3D */
+.snav{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px);background:var(--bg);border-block:1px solid var(--rule);scrollbar-width:none}
+.snav[hidden]{display:none}.snav a{flex:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink);text-decoration:none}.snav a:hover{background:var(--panel)}.snav a[aria-current=true]{background:var(--ink);color:var(--panel)}
+.deriv,.work,.theory,.cardsec,.arts article,.trf h3,.zk section{scroll-margin-top:60px}
+.work{padding-top:clamp(20px,3vw,40px);border-top:1px solid var(--rule)}.wh{font-size:clamp(24px,3vw,32px)}.work>.wrap>.lead{margin-bottom:0}#presetsWrap{margin-bottom:18px}
+.sum{background:var(--soft);border-radius:12px;padding:18px 22px;margin:16px 0 20px}.sum h3{font-size:20px;margin-bottom:8px}.sumg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px 34px;align-items:center}.sum ol{margin:0;padding-left:1.3em}.sum li{margin:6px 0;font-size:16px;max-width:70ch}
+.sumv p{margin:10px 0;overflow-x:auto;overflow-y:hidden}@media(max-width:900px){.sumg{grid-template-columns:1fr}.sum{padding:14px 16px}}
+.trfw h3,.lab>h3{margin:28px 0 10px;font-size:20px}.trfw .art h4,.trfw .cbar{margin-bottom:8px}.tw{overflow-x:auto}.zkl a{color:var(--blu)}.awide{grid-column:1/-1}.awide>p,.awide>ul,.awide>div:not(.figs2){max-width:900px}.figs2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:0 20px;align-items:start}.figs2 .sch svg{min-width:0}@media(max-width:700px){.figs2 .sch svg{min-width:520px}}
+.sim3{padding:10px;margin-bottom:20px}.sim3[hidden]{display:none}
+.g3c{position:relative;height:clamp(300px,52vh,560px);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,light-dark(#f7f9fa,#2b3237),light-dark(#cfd7dd,#14181b))}.g3c canvas{display:block;width:100%!important;height:100%!important;cursor:grab}.g3c canvas:active{cursor:grabbing}
+.g3info{position:absolute;left:12px;top:10px;font-size:14px;line-height:1.45;color:var(--ink);background:color-mix(in srgb,var(--panel) 78%,transparent);padding:6px 10px;border-radius:8px;pointer-events:none;font-variant-numeric:tabular-nums}.g3info:empty{display:none}
+.g3zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.g3zoom .btn{width:40px;height:40px;padding:0;font-size:18px}
+.g3bar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:10px 4px 0;font-size:14px}.g3ex{display:flex;gap:8px;align-items:center}.g3ex input{width:130px}
+.g3pb{display:flex;gap:12px;align-items:center;padding:10px 4px 0}.g3pb input{flex:1}.g3tm{font-size:13px;color:var(--mut);min-width:96px;font-variant-numeric:tabular-nums}.g3pb .btn{min-width:46px}
+.g3 .note{margin:8px 4px 2px}.g3no{padding:16px}
+.linside .g3c{height:clamp(320px,46vh,520px)}
+.zkl{margin:16px 0 0}
+@media(max-width:640px){.g3c{height:62vw;min-height:270px}.g3info{font-size:12.5px}.snav{padding-inline:10px}}
 </style>
-<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},startup:{typeset:false}};</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global',mtextInheritFont:true},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
 </head>
 <body>
 <header class="band top"><div class="wrap">
   <div class="hd"><h1>Simulátor elektrických pohonů</h1>
-  <p class="lead">Skripta Kobrle–Pavelka (B1B14ZPO) po kapitolách: simulace s připravenými scénáři, výklad s odvozeními a otázky k ověření; k tomu laboratoř se strojem naživo, fázorové diagramy, přehled vztahů a opakování z knihy Elektrické stroje. Změňte libovolný parametr a simulace se sama přepočítá.</p></div>
+  <p class="lead">Skripta Kobrle–Pavelka (B1B14ZPO) po kapitolách: nejdřív souhrn a výklad, pod ním simulace s 3D modelem a otázky. K tomu laboratoř se stroji ve 3D, fázorové diagramy, přehled vztahů, transformace a trénink ústní zkoušky.</p></div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Kapitoly"></nav>
-  <div id="presetsWrap"><div class="presets" id="presets" aria-label="Připravené scénáře"></div></div>
 </div></header>
 
-<main class="band work" id="work"><div class="wrap grid">
+<nav class="snav" id="snav" aria-label="Části kapitoly" hidden></nav>
+<main>
+<section class="band deriv" id="deriv" aria-label="Teorie a odvození"></section>
+<section class="band work" id="work"><div class="wrap"><h2 class="wh">Simulace</h2><p class="lead">Vyberte scénář nebo změňte parametry. Grafy, charakteristika i 3D model ukazují tentýž výpočet.</p>
+<div id="presetsWrap"><div class="presets" id="presets" aria-label="Připravené scénáře"></div></div>
+<div class="grid"><div class="lcol">
+<section class="card sim3" id="sim3" hidden aria-label="3D pohled"><div id="sim3-h"></div></section>
   <section class="card plots" aria-label="Průběhy">
     <div class="runbar"><span class="st" id="status">Počítám…</span>
       <span class="acts"><button class="btn" type="button" id="hold">Podržet pro srovnání</button><button class="btn" type="button" id="unhold" hidden>Zrušit srovnání</button><button class="btn" type="button" id="reset">Výchozí hodnoty</button></span></div>
     <div class="warn" id="warn" role="status"></div>
     <div id="plots"></div>
-  </section>
+  </section></div>
   <div class="side">
     <section class="card" aria-label="Vyhodnocení"><h2>Vyhodnocení běhu</h2><div class="tiles" id="tiles"></div></section>
     <section class="card" aria-label="Charakteristická rovina"><h2 id="xyt">Rovina Ω–M</h2>
@@ -440,12 +464,11 @@ table.vz td:last-child{color:var(--mut);font-size:14.5px}
       <ul class="lg" id="xyleg"></ul></section>
     <form class="card" id="ctl" aria-label="Parametry" onsubmit="return false"></form>
   </div>
-</div></main>
-
-<section class="band deriv" id="deriv" aria-label="Teorie a odvození"></section>
+</div></div></section>
 <section class="band theory" id="theory" aria-label="Simulace a pokusy"></section>
 <section class="band cardsec" id="cards" aria-label="Otázky k ověření"></section>
+</main>
 <footer class="band foot"><div class="wrap">
-  <p>Modely: lineární magnetický obvod (u sériového motoru volitelné sycení), bez ztrát v železe a vytlačování proudu; měniče jsou nahrazeny střední hodnotou napětí se zpožděním prvního řádu (bez zvlnění a PWM), krokový motor a SRM spínají napětí přímo. Integrace Runge–Kutta 4. řádu, regulátory v každém kroku. Výsledky ověřeny proti řešeným příkladům ze skript (kap. 3, 4, 5, 6, 7, 8, 9, 10).</p>
+  <p>Modely: lineární magnetický obvod (u sériového motoru volitelné sycení), bez ztrát v železe a vytlačování proudu; mechanické ztráty (tření, ventilace) počítá laboratoř a dají se tam zanedbat; měniče jsou nahrazeny střední hodnotou napětí se zpožděním prvního řádu (bez zvlnění a PWM), krokový motor a SRM spínají napětí přímo. Integrace Runge–Kutta 4. řádu, regulátory v každém kroku. Výsledky ověřeny proti řešeným příkladům ze skript (kap. 3, 4, 5, 6, 7, 8, 9, 10).</p>
   <p>Stejnosměrný motor je řešený příklad z kap. 7 (440 V, 100 A, 0,2 Ω, 1500 ot/min), L<sub>d</sub>, J<sub>c</sub> a buzení jsou doplněné ukázkové hodnoty. Asynchronní motor je ukázkový stroj odpovídající Klossovu příkladu ze skript; ostatní parametry jsou ukázkové hodnoty, které můžete měnit.</p>
 </div></footer>

@@ -1,5 +1,5 @@
 /* ===== Laboratoř: velký řez strojem – pole v mezeře, proudy v drážkách, klec, kotva a komutátor ===== */
-const IV = { fld: true, ist: true, irt: true, lbl: true };
+const IV = { d3: true, fld: true, ist: true, irt: true, lbl: true };
 const ICX = 260, ICY = 260, DEGR = Math.PI / 180;
 const ip = (r, th) => [ICX + r * Math.cos(th), ICY - r * Math.sin(th)];       /* matematický úhel, proti směru hodinových ručiček */
 const f2 = v => v.toFixed(1);
@@ -68,12 +68,15 @@ function labInsideSVG() {
   }
   return `<svg viewBox="-24 -24 568 568" class="inside" role="img" aria-label="Řez strojem s proudy a magnetickým polem">${g}</svg>`;
 }
+const ivSeg = () => `<span class="seg" role="group" aria-label="Zobrazení">${[[1, '3D model'], [0, 'Řez 2D']].map(([k, t]) => `<button type="button" data-ivd="${k}" aria-pressed="${!!k === IV.d3}">${t}</button>`).join('')}</span>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-ivd]'); if (!b) return; IV.d3 = b.dataset.ivd === '1'; $('#lb-inside').innerHTML = labInsideHTML(); if (IV.d3) g3Lab(); else { g3Drop(); labDraw(); } });
 function labInsideHTML() {
+  if (IV.d3) return `<div class="lrow ivw"><b class="lgh">Uvnitř stroje</b>${ivSeg()}</div><div id="lb-3d"></div>`;
   const m = L.m, lab = m === 'dc' ? [['fld', 'pole v mezeře'], ['ist', 'proudy v budicím vinutí'], ['irt', 'proudy v kotvě a komutátor']] : m === 'am' ? [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', 'proudy v tyčích klece']] : [['fld', 'pole v mezeře, póly N/S'], ['ist', 'proudy v drážkách statoru'], ['irt', 'budicí vinutí rotoru']];
   const note = m === 'dc' ? 'Vodiče pod pólem N mají jeden smysl proudu, pod S opačný. Rozložení proudů v kotvě stojí v prostoru, i když se kotva točí: obstarává to komutátor. Ve vodičích u neutrály se proud právě obrací (komutace, zlatě zvýrazněné lamely pod kartáči). Šipka ukazuje výsledné pole; s proudem kotvy se stáčí (reakce kotvy) a prstenec ukazuje posunutí neutrály.'
     : m === 'am' ? 'Drážky statoru jsou obarvené podle okamžitého proudu ve fázi (červená ⊙ k nám, modrá ⊗ od nás); písmena u drážek jsou fázové pásy A, B, C. Pás proudů se posouvá a s ním se otáčí pole ve vzduchové mezeře (červená = indukce ze statoru do rotoru, póly N/S). V tyčích klece se indukuje proud úměrný skluzu; jeho rozložení se vůči rotoru posouvá s kmitočtem f₂ = s f₁. Pro sledování proudů nastavte zpomalení 100× až 500×.'
     : 'Stator je stejný jako u asynchronního stroje. Rotor nese stejnosměrné budicí vinutí, takže jeho póly N/S jsou pevně spojené s rotorem. V synchronizmu se rotor točí stejně rychle jako pole statoru (písmena N/S po obvodu) a zaostává za ním o zátěžný úhel β/p.';
-  return `<div class="lgh">Uvnitř stroje</div><div class="lrow ivw">${lab.map(([k, t]) => `<label class="chk"><input type="checkbox" data-iv="${k}"${IV[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+  return `<div class="lrow ivw"><b class="lgh">Uvnitř stroje</b>${ivSeg()}</div><div class="lrow ivw">${lab.map(([k, t]) => `<label class="chk"><input type="checkbox" data-iv="${k}"${IV[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
 <div class="iwrap">${labInsideSVG()}</div><p class="note">${sub(note)}</p>`;
 }
 const iRun = { n1: 1, n2: 1, nb: 1 };

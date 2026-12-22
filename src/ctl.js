@@ -332,18 +332,19 @@ function renderTrf(el) {
   const b = $('#trv-body');
   if (TRV === 'dq') { renderDq(b); return; }
   if (TRV === 'lap') {
-    b.innerHTML = `<h3>Kalkulačka: zpětná transformace krok za krokem</h3><div class="cols2"><div class="lgrp"><p class="lgh">Obraz F(s) = čitatel / jmenovatel</p>
+    b.innerHTML = `<h3>Slovník, věty a postup</h3>${LAP_THEORY}<h3>Kalkulačka: zpětná transformace krok za krokem</h3><div class="cols2"><div class="lgrp"><p class="lgh">Obraz F(s) = čitatel / jmenovatel</p>
 <label class="tfin1">Čitatel<input id="lap-N" value="${LAP.N}" spellcheck="false" autocomplete="off"></label><label class="tfin1">Jmenovatel<input id="lap-D" value="${LAP.D}" spellcheck="false" autocomplete="off"></label>
 <label class="lsl"><span><span>Zobrazený čas</span> <b id="lap-Tv">${LAP.T} s</b></span><input type="range" id="lap-T" min="1" max="30" step="1" value="${LAP.T}"></label>
 <p class="note">Zápis: <code>s</code>, čísla, <code>+ − * ^</code>, závorky a násobení bez znaménka, např. <code>s(0.5s+1)^2</code> nebo <code>s^2+2s+5</code>.</p>
 <div class="lrow trpre">${LAP_PRE.map((p, i) => `<button type="button" class="btn" data-lapp="${i}" title="${p[2]}">${p[2]}</button>`).join('')}</div></div>
-<div class="lgrp" id="lap-out"></div></div><h3>Slovník, věty a postup</h3>${LAP_THEORY}${ctlQ('lap')}`;
+<div class="lgrp" id="lap-out"></div></div>${ctlQ('lap')}`;
     lapRefresh(); typeset(b); return;
   }
   const disc = TRV === 'dis';
-  b.innerHTML = `<h3>${disc ? 'Číslicový regulátor naživo' : 'Regulační smyčka naživo'}</h3><div class="ctlg"><div id="cs-ctl">${ctlCtlHTML(disc)}</div><div id="cs-out"></div></div>
+  b.innerHTML = `<h3>Vzorce a pravidla</h3>${disc ? DIS_THEORY : AN_THEORY}
+<h3>${disc ? 'Číslicový regulátor naživo' : 'Regulační smyčka naživo'}</h3><div class="ctlg"><div id="cs-ctl">${ctlCtlHTML(disc)}</div><div id="cs-out"></div></div>
 ${disc ? `<h3>Aliasing</h3><div class="cols2"><div class="lgrp">${[['f', 'Kmitočet signálu f', 0.5, 30, 0.5], ['fs', 'Vzorkovací kmitočet f_s', 1, 60, 0.5]].map(([k, l, a, bb, st]) => `<label class="lsl"><span><span>${sub(l)}</span> <b id="alv-${k}">${AL[k]} Hz</b></span><input type="range" data-al="${k}" min="${a}" max="${bb}" step="${st}" value="${AL[k]}"></label>`).join('')}</div><div class="lgrp" id="al-out">${aliasSVG()}</div></div>` : ''}
-<h3>Vzorce a pravidla</h3>${disc ? DIS_THEORY : AN_THEORY}${ctlQ(disc ? 'dis' : 'an')}`;
+${ctlQ(disc ? 'dis' : 'an')}`;
   ctlDraw(disc); typeset(b);
 }
 function lapRefresh() { const o = $('#lap-out'); if (!o) return; o.innerHTML = lapCalcHTML(); typeset(o); }

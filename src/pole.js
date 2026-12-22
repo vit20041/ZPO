@@ -1,5 +1,5 @@
 /* ===== Záložka Točivé pole ===== */
-const PO = { wt: 0, play: true, spd: 90, I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', vec: true, seq: true, trail: true, pre: 'sym' };
+const PO = { d3: true, wt: 0, play: true, spd: 90, I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', vec: true, seq: true, trail: true, pre: 'sym' };
 const PO_PRE = {
   sym: { n: 'Souměrné 3f', I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', t: 'Souměrné trojfázové proudy ve vinutí posunutém o 120°: výsledné pole má stálou velikost 3/2 amplitudy jedné fáze a otáčí se rovnoměrně (kruhové pole). Zpětná složka je nulová.' },
   rev: { n: 'Opačný sled', I: [1, 1, 1], ph: [0, 120, -120], geo: '3f', t: 'Přehozením dvou fází se obrátí sled proudů a pole se točí opačně: na tom je založena reverzace asynchronního motoru a brzdění protiproudem.' },
@@ -64,21 +64,24 @@ function poInfo(S) {
 const poSl = (id, l, min, max, st, v, u) => `<label class="fr"><span><span>${l}</span> <b id="pov-${id}">${fmt(v, st < 1 ? 2 : 0)} ${u}</b></span><input type="range" data-po="${id}" min="${min}" max="${max}" step="${st}" value="${v}"></label>`;
 function renderPole(el) {
   const pre = PO_PRE[PO.pre];
-  el.innerHTML = `<div class="wrap"><h2>Točivé magnetické pole</h2><p class="lead">Tři cívky posunuté o 120° (nebo dvě o 90°) a jejich proudy. Barevné šipky jsou příspěvky jednotlivých fází, černá šipka výsledné magnetomotorické napětí F, šedá čára jeho dráha za periodu. Čárkovaně rozklad na sousledné a zpětné točivé pole.</p>
-<div class="cbar"><span class="seg pseg">${Object.entries(PO_PRE).map(([k, p]) => `<button type="button" data-pop="${k}" aria-pressed="${PO.pre === k}">${p.n}</button>`).join('')}</span></div>
-<div class="pgrid"><figure class="sch pfig" id="po-f"></figure><div class="pside"><div class="fzctl"><div class="lrow"><button type="button" class="btn big" id="po-go">${PO.play ? '❚❚ Zastavit' : '▶ Spustit'}</button><label class="chk"><input type="checkbox" data-poc="vec"${PO.vec ? ' checked' : ''}><span>příspěvky fází</span></label><label class="chk"><input type="checkbox" data-poc="seq"${PO.seq ? ' checked' : ''}><span>F₊ a F₋</span></label><label class="chk"><input type="checkbox" data-poc="trail"${PO.trail ? ' checked' : ''}><span>dráha</span></label></div>
+  el.innerHTML = `<div class="wrap"><h2>Točivé magnetické pole</h2><p class="lead">Tři cívky posunuté o 120° (nebo dvě o 90°) a jejich proudy. Barevné šipky jsou příspěvky jednotlivých fází, černá šipka (ve 3D bílá) výsledné magnetomotorické napětí F, šedá čára jeho dráha za periodu. Čárkovaně rozklad na sousledné a zpětné točivé pole.</p>
+<div class="arts one"><article><h3>Jak pole vzniká</h3>
+<p>Cívka fáze k s osou natočenou o úhel α<sub>k</sub> vytváří pulzující magnetomotorické napětí ve směru své osy: F<sub>k</sub> = N i<sub>k</sub>(t) e<sup>jα<sub>k</sub></sup>. Výsledné pole je jejich vektorový součet. Pro proudy i<sub>k</sub> = I<sub>k</sub> cos(ωt + φ<sub>k</sub>) platí</p>
+<p class="peq">F(t) = F₊ e<sup>jωt</sup> + F₋ e<sup>−jωt</sup>, &nbsp; F₊ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> + φ<sub>k</sub>)</sup>, &nbsp; F₋ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> − φ<sub>k</sub>)</sup>.</p>
+<p>Sousledná složka F₊ se točí ve smyslu sledu fází, zpětná F₋ opačně. U souměrného trojfázového vinutí (α = 0°, 120°, 240°) se souměrnými proudy (φ = 0°, −120°, +120°) je F₋ = 0 a |F₊| = 3/2 I: pole je kruhové a točí se synchronní rychlostí n<sub>s</sub> = 60 f/p. Pro p pólových dvojic se pole za jednu periodu otočí jen o 1/p otáčky.</p>
+<p>Jakákoli nesouměrnost dá nenulovou F₋ a pole je eliptické; když |F₊| = |F₋|, pole jen pulzuje (jednofázové vinutí, výpadek fáze). V laboratoři totéž uvidíte uvnitř asynchronního motoru: drážky statoru obarvené podle proudu a pole ve vzduchové mezeře.</p></article></div>
+<h3 class="wh">Ukázka</h3>
+<div class="cbar"><span class="seg">${[[1, '3D model'], [0, 'Schéma 2D']].map(([k, t]) => `<button type="button" data-po3="${k}" aria-pressed="${!!k === PO.d3}">${t}</button>`).join('')}</span></div><div class="cbar"><span class="seg pseg">${Object.entries(PO_PRE).map(([k, p]) => `<button type="button" data-pop="${k}" aria-pressed="${PO.pre === k}">${p.n}</button>`).join('')}</span></div>
+<div class="pgrid">${PO.d3 ? '<div class="card" id="po-3d"></div><div id="po-f" hidden></div>' : '<figure class="sch pfig" id="po-f"></figure>'}<div class="pside"><div class="fzctl"><div class="lrow"><button type="button" class="btn big" id="po-go">${PO.play ? '❚❚ Zastavit' : '▶ Spustit'}</button><label class="chk"><input type="checkbox" data-poc="vec"${PO.vec ? ' checked' : ''}><span>příspěvky fází</span></label><label class="chk"><input type="checkbox" data-poc="seq"${PO.seq ? ' checked' : ''}><span>F₊ a F₋</span></label><label class="chk"><input type="checkbox" data-poc="trail"${PO.trail ? ' checked' : ''}><span>dráha</span></label></div>
 <div class="fzrows">${poSl('wt', 'ωt', 0, 360, 1, Math.round(PO.wt % 360), '°')}${poSl('spd', 'Rychlost animace', 10, 360, 10, PO.spd, '°/s')}
 ${[0, 1, 2].filter(k => PO.geo === '3f' || k < 2).map(k => poSl('I' + k, `Amplituda i<sub>${'abc'[k]}</sub>`, 0, 1.5, 0.05, PO.I[k], '')).join('')}
 ${[1, 2].filter(k => PO.geo === '3f' || k < 2).map(k => poSl('p' + k, `Fáze i<sub>${'abc'[k]}</sub> vůči i<sub>a</sub>`, -180, 180, 5, PO.ph[k], '°')).join('')}</div>
 <div id="po-info"></div></div></div></div>
 <div class="pgrid2"><figure class="sch" id="po-w"></figure><div><h3>Co ukázka ukazuje</h3><p id="po-txt">${sub(pre ? pre.t : 'Vlastní nastavení.')}</p></div></div>
-<div class="arts one"><article><h3>Jak pole vzniká</h3>
-<p>Cívka fáze k s osou natočenou o úhel α<sub>k</sub> vytváří pulzující magnetomotorické napětí ve směru své osy: F<sub>k</sub> = N i<sub>k</sub>(t) e<sup>jα<sub>k</sub></sup>. Výsledné pole je jejich vektorový součet. Pro proudy i<sub>k</sub> = I<sub>k</sub> cos(ωt + φ<sub>k</sub>) platí</p>
-<p class="peq">F(t) = F₊ e<sup>jωt</sup> + F₋ e<sup>−jωt</sup>, &nbsp; F₊ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> + φ<sub>k</sub>)</sup>, &nbsp; F₋ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> − φ<sub>k</sub>)</sup>.</p>
-<p>Sousledná složka F₊ se točí ve smyslu sledu fází, zpětná F₋ opačně. U souměrného trojfázového vinutí (α = 0°, 120°, 240°) se souměrnými proudy (φ = 0°, −120°, +120°) je F₋ = 0 a |F₊| = 3/2 I: pole je kruhové a točí se synchronní rychlostí n<sub>s</sub> = 60 f/p. Pro p pólových dvojic se pole za jednu periodu otočí jen o 1/p otáčky.</p>
-<p>Jakákoli nesouměrnost dá nenulovou F₋ a pole je eliptické; když |F₊| = |F₋|, pole jen pulzuje (jednofázové vinutí, výpadek fáze). V laboratoři totéž uvidíte uvnitř asynchronního motoru: drážky statoru obarvené podle proudu a pole ve vzduchové mezeře.</p></article></div></div>`;
-  poDraw(); poStart();
+</div>`;
+  poDraw(); poStart(); if (PO.d3) g3Mount($('#po-3d'), g3Pole()); else g3Drop();
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-po3]'); if (b) { PO.d3 = b.dataset.po3 === '1'; renderPole($('#cards')); } });
 function poDraw() {
   const f = $('#po-f'); if (!f) return;
   const [svg, S] = poField(); f.innerHTML = svg; $('#po-w').innerHTML = poWave(S); $('#po-info').innerHTML = poInfo(S);
@@ -95,7 +98,7 @@ document.addEventListener('click', e => {
   if (tab !== 'pole') return;
   const b = e.target.closest('[data-pop]');
   if (b) { const p = PO_PRE[b.dataset.pop]; Object.assign(PO, { I: [...p.I], ph: [...p.ph], geo: p.geo, pre: b.dataset.pop }); renderPole($('#cards')); return; }
-  if (e.target.id === 'po-go') { PO.play = !PO.play; e.target.textContent = PO.play ? '❚❚ Zastavit' : '▶ Spustit'; }
+  if (e.target.id === 'po-go') { PO.play = !PO.play; g3Kick(); e.target.textContent = PO.play ? '❚❚ Zastavit' : '▶ Spustit'; }
 });
 document.addEventListener('input', e => {
   if (tab !== 'pole') return;
@@ -107,6 +110,6 @@ document.addEventListener('input', e => {
   else if (k[0] === 'p') { PO.ph[+k[1]] = v; PO.pre = null; }
   const o = document.getElementById('pov-' + k); if (o) o.textContent = fmt(v, +e.target.step < 1 ? 2 : 0) + (k === 'wt' || k[0] === 'p' ? ' °' : k === 'spd' ? ' °/s' : '');
   if (!PO.pre) { document.querySelectorAll('[data-pop]').forEach(x => x.setAttribute('aria-pressed', 'false')); const t = $('#po-txt'); if (t) t.textContent = 'Vlastní nastavení: sledujte, jak se mění velikost zpětné složky F₋ a tvar dráhy.'; }
-  poDraw();
+  poDraw(); if (G3.v) { G3.v.dirty = true; g3Kick(); }
 });
 document.addEventListener('change', e => { if (tab !== 'pole') return; const k = e.target.dataset && e.target.dataset.poc; if (k) { PO[k] = e.target.checked; poDraw(); } });

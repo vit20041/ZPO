@@ -1,10 +1,12 @@
 # Simulátor pohonů ZPO
 
-Interaktivní simulace a opakování k předmětu B1B14ZPO (ČVUT FEL): stejnosměrné, sériové, asynchronní, synchronní a speciální motory, regulace, mechanika a oteplení; laboratoř s animovaným rozběhem motoru a měřicími přístroji, interaktivní fázorové diagramy, přehled důležitých vztahů, schémata a průřezy, kartičky k opakování a řešené příklady.
+Interaktivní simulace a opakování k předmětu B1B14ZPO (ČVUT FEL): stejnosměrné, sériové, asynchronní, synchronní a speciální motory, regulace, mechanika a oteplení; laboratoř s animovaným rozběhem motoru a měřicími přístroji, interaktivní fázorové diagramy, přehled důležitých vztahů, schémata a průřezy, 3D modely strojů, kartičky k opakování a řešené příklady.
 
 Živá stránka: https://vit20041.github.io/ZPO/
 
 - `index.html` je hotová stránka (jeden soubor), otevře se v prohlížeči.
 - `src/` obsahuje zdrojové části; `python3 src/build.py` z nich sestaví `index.html`.
+- 3D modely: `src/g3.js` (společné díly a vykreslování) a `src/g3v.js` (jednotlivé pohledy). Three.js je přibalený v `src/vendor/three.bundle.js`; znovu se sestaví z `src/vendor/entry.js` příkazem `npx esbuild entry.js --bundle --minify --format=iife --global-name=T3D --outfile=three.bundle.js` (potřebuje `npm i three esbuild`).
+- Laboratoř počítá mechanické ztráty (tření 1 %, ventilace 2 % M_N); dají se vypnout volbou v zátěži.
 
 Podklady: skripta Kobrle–Pavelka, *Elektrické pohony a jejich řízení*; Voženílek a kol., *Elektrické stroje* (ČVUT 1997). Otázky jsou přeformulované, obrázky jsou vlastní kresby.

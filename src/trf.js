@@ -90,8 +90,9 @@ const TF_PRE = [
 ];
 function renderDq(el) {
   el.innerHTML = `<div class="trf"><h3 style="margin-top:0">Transformace souřadnic: abc → αβ → dq</h3><p class="lead">Pomůcka k prostorovému vektoru, Clarkeově a Parkově transformaci. Nahoře živá ukázka, pod ní kalkulačka, vzorce a nejčastější chyby.</p>
-<nav class="toc scroll" aria-label="Obsah"><a href="#tf-live">Ukázka</a><a href="#tf-calc">Kalkulačka</a><a href="#tf-eq">Vzorce</a><a href="#tf-why">Proč a k čemu</a><a href="#tf-pit">Chyby a pasti</a><a href="#tf-q">Otázky</a></nav>
-<h4 id="tf-live">Živá ukázka</h4>
+<nav class="toc scroll" aria-label="Obsah"><a href="#tf-eq">Vzorce</a><a href="#tf-why">Proč a k čemu</a><a href="#tf-pit">Chyby a pasti</a><a href="#tf-live">Ukázka</a><a href="#tf-calc">Kalkulačka</a><a href="#tf-q">Otázky</a></nav>
+${TF_TH0}
+<h3 id="tf-live">Živá ukázka</h3>
 <div class="tfgrid"><div class="lgrp"><div id="tf-pl"></div><div id="tf-val"></div></div><div class="lgrp"><div id="tf-tm"></div></div><div id="tf-ctl">${tfCtlHTML()}</div></div>
 <h3 id="tf-calc">Kalkulačka</h3><div class="cols2">
 <div class="lgrp"><p class="lgh">abc → αβ0 → dq</p><div class="tfin">${['ia', 'ib', 'ic', 'thc'].map((k, j) => `<label>${sub(['i_a', 'i_b', 'i_c', 'θ [°]'][j])}<input type="number" step="any" id="tfc-${k}" value="${[1, -0.5, -0.5, 0][j]}"></label>`).join('')}</div><div id="tfc-out1"></div></div>
@@ -139,7 +140,7 @@ document.addEventListener('change', e => {
   if (tab !== 'trf') return; const t = e.target;
   if (t.id === 'tf-sp') TF.sp = +t.value; else if (t.dataset.tfsh) { TF.show[t.dataset.tfsh] = t.checked; tfDraw(); }
 });
-const TF_THEORY = `
+const TF_TH0 = `
 <h3 id="tf-eq">Vzorce</h3>
 <div class="arts"><div class="art"><h4>Prostorový vektor (Clarke, amplitudově invariantní)</h4>
 <p>\\[ \\underline{i} = i_\\alpha + j\\,i_\\beta = \\tfrac{2}{3}\\left(i_a + \\underline{a}\\,i_b + \\underline{a}^2 i_c\\right),\\qquad \\underline{a} = e^{j120^\\circ} \\]</p>
@@ -171,7 +172,8 @@ const TF_THEORY = `
 <li><b>Elektrický vs. mechanický úhel.</b> θ v Parkově transformaci je elektrický: θ = p·θ_mech.</li>
 <li><b>Nulová složka.</b> Prostorový vektor ji nevidí. Stejnosměrná složka nebo 3. harmonická společná všem fázím se neprojeví v i_α, i_β.</li>
 <li><b>Fázor ≠ prostorový vektor.</b> Fázor popisuje jednu sinusovou veličinu v ustáleném stavu (efektivní hodnota, točí se ω), prostorový vektor všechny tři fáze v libovolném okamžiku i přechodném ději. V ustáleném souměrném stavu platí i = √2·I_fázor·e^{jωt}.</li></ul>
-<h3 id="tf-q">Otázky na zkoušku</h3>
+`;
+const TF_THEORY = `<h3 id="tf-q">Otázky na zkoušku</h3>
 ${[['Co je prostorový vektor a jak z něj získám okamžitý proud fáze b?', 'Komplexní veličina 2/3(i_a + a·i_b + a²·i_c). Proud fáze b je průmět vektoru na osu b (natočenou o 120°), plus nulová složka: i_b = Re{i·e^{−j120°}} + i_0.'],
 ['Proč jsou v soustavě dq ustálené veličiny konstantní?', 'Souměrná sinusová soustava dává vektor stálé délky točící se úhlovou rychlostí ω. Soustava dq se točí stejně, takže vektor je vůči ní v klidu.'],
 ['Co uvidím v dq, když je v síti zpětná složka?', 'Kmitání s dvojnásobným kmitočtem 2f (zpětný vektor se vůči soustavě točí rychlostí −2ω). Sousledná složka je střední hodnota.'],
