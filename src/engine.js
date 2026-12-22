@@ -245,7 +245,7 @@ function renderDeriv() {
 /* ---------- navigace v kapitole ---------- */
 function renderSnav() {
   const n = $('#snav'), m = mod(), sim = !!m.sim, it = [];
-  if (DOPL[tab]) it.push(['sum', 'Souhrn']); if (m.tpl) it.push(['deriv', 'Výklad']); if (sim) it.push(['work', tab === 'men' || tab === 'reg' ? 'Simulace' : 'Simulace a 3D'], ['theory', 'Co vyzkoušet']); if (m.tpl && $('#cards').innerHTML) it.push(['cards', 'Otázky']);
+  if (DOPL[tab]) it.push(['sum', 'Souhrn']); if (m.tpl) it.push(['deriv', 'Výklad']); if (sim) it.push(['work', tab === 'reg' ? 'Simulace' : 'Simulace a 3D'], ['theory', 'Co vyzkoušet']); if (m.tpl && $('#cards').innerHTML) it.push(['cards', 'Otázky']);
   n.hidden = it.length < 2; n.innerHTML = it.map(([k, t]) => `<a href="#${k}" data-sn="${k}">${t}</a>`).join('');
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-sn]'); if (!a) return; e.preventDefault(); const t = a.dataset.sn === 'deriv' ? $('#deriv .toc') || $('#deriv') : document.getElementById(a.dataset.sn); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 58, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
