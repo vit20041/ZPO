@@ -457,7 +457,9 @@ html.g3lock{overflow:hidden}html.g3lock .snav{visibility:hidden}.g3full{position
 .chw{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}.chw .weq{grid-template-columns:1fr}@media(max-width:820px){.chw{grid-template-columns:1fr}}.chg{margin:8px 0 -6px;font-size:19px}.chl{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}.chl button{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px;cursor:pointer;color:var(--ink);font:600 14px Inter,sans-serif;text-align:left;display:grid;gap:8px;align-content:start}.chl button:hover{border-color:var(--blu)}.chl button[aria-pressed=true]{border:2px solid var(--ink);padding:9px}.chl svg{width:100%;height:auto}
 .wt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:8px 0 16px;font-size:15px}.wt caption{text-align:left;font-weight:600;padding:4px 0}.wt td,.wt th{border-bottom:1px solid var(--rule);padding:6px 10px 6px 0;text-align:left}.wsteps{gap:9px;margin:12px 0;max-width:90ch}.tscroll{overflow-x:auto}
 #obv-s,.g3c,#hs-s,#sv-s,.plots .fig{contain:layout paint}
-.g3bar .g3q{display:inline-flex;align-items:center;gap:8px}.g3q span{flex:none}.g3q select{width:auto!important;flex:none}.g3q select{min-height:32px;padding:3px 6px;font-size:13px}
+.g3bar .g3q{display:inline-flex;align-items:center;gap:8px}.g3q span{flex:none}.pln{fill:none;stroke:var(--blu);stroke-width:2;stroke-linejoin:round}.plh{fill:var(--blu)}.ppl{fill:#fff;font-weight:700;stroke:none}.prr{fill:light-dark(#c3cbd1,#3c464e);stroke:var(--ink);stroke-width:1.2}.prm{stroke:var(--ink);stroke-width:4;stroke-linecap:round}.pst{fill:none;stroke:var(--mut);stroke-width:2}.pwb{fill:none;stroke:var(--ink);stroke-width:4}
+.ppg{display:grid;gap:16px}.ppg>*{min-width:0;margin:0}.ppg .card{padding:16px 18px}.ppg .pgrid{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}@media(max-width:820px){.ppg .pgrid{grid-template-columns:minmax(0,1fr)}}.pside .lrow{margin:0 0 10px}.pomain .lrow{margin:0 0 12px}.pmini{max-width:none!important}.ppg .card p{max-width:85ch}.potx{max-width:90ch;min-height:3em}.pomain svg{width:100%;height:auto;max-height:640px}.pfig{margin:0}.ppg .g3c{height:clamp(320px,58vh,600px)}.po6{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.po6 button{background:none;border:1px solid var(--rule);border-radius:10px;padding:8px;cursor:pointer;color:var(--ink);font:600 14px Inter,sans-serif}.po6 button:hover{border-color:var(--blu)}.po6 svg{width:100%;height:auto;display:block}.po6 .pln{stroke-width:4}.pside .lgh{min-width:54px}
+.g3q select{width:auto!important;flex:none}.g3q select{min-height:32px;padding:3px 6px;font-size:13px}
 .linside .g3c{height:clamp(320px,46vh,520px)}
 .zkl{margin:16px 0 0}
 @media(max-width:640px){.g3c{height:62vw;min-height:270px}.g3info{font-size:12.5px}.snav{padding-inline:10px}}
@@ -10034,34 +10036,35 @@ function g3SlotRing(Ro, Ri, rt, n, wo, ws, wt) {                           /* Ri
 }
 /* počet drážek pro daný počet pólpárů, aby q = Q/(6p) vyšlo celé: 2p = 2, 4, 8 → 24, 2p = 6 → 36 */
 const g3Q1 = pp => pp === 3 ? 36 : 24;
-function g3ACStator(g, pp = 2) {
+function g3ACStator(g, pp = 2, bf = beltOf, sec = false) {                  /* sec: stroj uříznutý na přední čelní ploše, bez předních čel vinutí */
+  const xL = sec ? 0.012 : 1;
   const NS = g3Q1(pp), sw = NS > 24 ? 0.72 : 1, cy = NS / (2 * pp);
   const A = new T3D.Group(); g.add(A); const core = g3M(A, g3Face(g3Ex(g3SlotRing(2.48, 1.68, 2.27, NS, 0.045 * sw, 0.105 * sw, 0.155 * sw), g3L)), g3MLam(), 'sta'), M = {}, E = {}; void core;
   const wb = []; for (let k = 0; k < 6; k++) wb.push(g3GBox(0.05, 0.16, g3L, 2.48 * Math.cos((k + 0.3) * g3TAU / 6), 2.48 * Math.sin((k + 0.3) * g3TAU / 6), 0, (k + 0.3) * g3TAU / 6)); g3M(A, g3Merge(wb), g3Mat(0x7d8890, { m: 0.7, r: 0.45 }), 'sta');
   for (const p of 'abc') { E[p] = g3MWire(G3C.cu, 6, 1); M[p + 1] = g3Mat(G3C.mid, { m: 0.45, r: 0.34 }); M[p + -1] = g3Mat(G3C.mid, { m: 0.45, r: 0.34 }); }
   const W = {}, C = { a: [], b: [], c: [] }, li = [], wd = [], bd = [], rp = { a: 1.9, b: 2.03, c: 2.16 }, hz = { a: 0.3, b: 0.46, c: 0.62 };
   for (let k = 0; k < NS; k++) {
-    const a = (k + 0.5) * g3TAU / NS, [p, sg] = beltOf(pp * a), key = p + sg, L = W[key] = W[key] || [], c = Math.cos(a), s = Math.sin(a);
-    if (!G3.hi) for (let i = 0; i < 3; i++) for (const j of [0, 1]) { const r = 1.9 + i * 0.128, t = (j - 0.5) * (0.115 + i * 0.012) * sw; L.push(g3GCyl(0.058 * (sw + 1) / 2, g3L + 0.3, 6, r * c - t * s, r * s + t * c, 0)); } else for (let i = 0; i < 6; i++) for (let j = 0; j < 2 + (i > 2 ? 1 : 0); j++) { const r = 1.87 + i * 0.07, n = 2 + (i > 2 ? 1 : 0), t = (j - (n - 1) / 2) * 0.078 * sw; L.push(g3GCyl(0.035 * (sw + 1) / 2, g3L + 0.3, 7, r * c - t * s, r * s + t * c, 0)); }
-    const w = [[1.82, 0.1], [2.25, 0.142], [2.25, -0.142], [1.82, -0.1], [1.82, -0.088], [2.236, -0.128], [2.236, 0.128], [1.82, 0.088]].map(([r, t]) => [r * c - t * sw * s, r * s + t * sw * c]); li.push(g3Ex(g3Pts(w), g3L + 0.16, 1)); wd.push(g3GBox(0.045, 0.19 * sw, g3L + 0.1, 1.805 * c, 1.805 * s, 0, a));
-    if (sg > 0) for (const zs of [1, -1]) { const b = a + cy * g3TAU / NS, z = zs * (g3L / 2 + 0.12), d = b - a, h = zs * hz[p]; for (let q = 0; q < (G3.hi ? 5 : 1); q++) { const o = q * g3TAU / 5, dr = q ? 0.052 * Math.cos(o) : 0, dz = q ? 0.052 * Math.sin(o) : 0, u = q ? 0.03 * Math.cos(o + 0.6) : 0; C[p].push(g3GTube([g3P(2.02 + dr, a + u / 2, z), g3P(rp[p] + dr, a + 0.1 * d + u * 0.4, z + h * 0.72 + dz), g3P(rp[p] + dr, a + 0.32 * d, z + h + dz), g3P(rp[p] + dr, a + 0.68 * d, z + h + dz), g3P(rp[p] + dr, b - 0.1 * d + u * 0.4, z + h * 0.72 + dz), g3P(2.02 + dr, b + u / 2, z)], G3.hi ? 0.04 : 0.088, G3.hi ? 22 : 12, G3.hi ? 6 : 7)); } for (const f of [0.34, 0.5, 0.66]) { const y = new T3D.TorusGeometry(0.105, 0.012, G3.hi ? 5 : 3, G3.hi ? 16 : 9); y.rotateY(g3PI / 2); y.rotateZ(a + f * d + g3PI / 2); const P = g3P(rp[p], a + f * d, z + h); y.translate(P.x, P.y, P.z); bd.push(y); } }
+    const a = (k + 0.5) * g3TAU / NS, [p, sg] = bf(pp * a), key = p + sg, L = W[key] = W[key] || [], c = Math.cos(a), s = Math.sin(a);
+    if (!G3.hi) for (let i = 0; i < 3; i++) for (const j of [0, 1]) { const r = 1.9 + i * 0.128, t = (j - 0.5) * (0.115 + i * 0.012) * sw; L.push(g3GCyl(0.058 * (sw + 1) / 2, g3L + 0.3 * (sec ? 0.1 : 1), sec ? 12 : 6, r * c - t * s, r * s + t * c, 0)); } else for (let i = 0; i < 6; i++) for (let j = 0; j < 2 + (i > 2 ? 1 : 0); j++) { const r = 1.87 + i * 0.07, n = 2 + (i > 2 ? 1 : 0), t = (j - (n - 1) / 2) * 0.078 * sw; L.push(g3GCyl(0.035 * (sw + 1) / 2, g3L + 0.3 * (sec ? 0.1 : 1), sec ? 12 : 7, r * c - t * s, r * s + t * c, 0)); }
+    const w = [[1.82, 0.1], [2.25, 0.142], [2.25, -0.142], [1.82, -0.1], [1.82, -0.088], [2.236, -0.128], [2.236, 0.128], [1.82, 0.088]].map(([r, t]) => [r * c - t * sw * s, r * s + t * sw * c]); li.push(g3Ex(g3Pts(w), g3L + 0.16 * xL, 1)); wd.push(g3GBox(0.045, 0.19 * sw, g3L + 0.1 * xL, 1.805 * c, 1.805 * s, 0, a));
+    if (sg > 0) for (const zs of sec ? [-1] : [1, -1]) { const b = a + cy * g3TAU / NS, z = zs * (g3L / 2 + 0.12), d = b - a, h = zs * hz[p]; for (let q = 0; q < (G3.hi ? 5 : 1); q++) { const o = q * g3TAU / 5, dr = q ? 0.052 * Math.cos(o) : 0, dz = q ? 0.052 * Math.sin(o) : 0, u = q ? 0.03 * Math.cos(o + 0.6) : 0; C[p].push(g3GTube([g3P(2.02 + dr, a + u / 2, z), g3P(rp[p] + dr, a + 0.1 * d + u * 0.4, z + h * 0.72 + dz), g3P(rp[p] + dr, a + 0.32 * d, z + h + dz), g3P(rp[p] + dr, a + 0.68 * d, z + h + dz), g3P(rp[p] + dr, b - 0.1 * d + u * 0.4, z + h * 0.72 + dz), g3P(2.02 + dr, b + u / 2, z)], G3.hi ? 0.04 : 0.088, G3.hi ? 22 : 12, G3.hi ? 6 : 7)); } for (const f of [0.34, 0.5, 0.66]) { const y = new T3D.TorusGeometry(0.105, 0.012, G3.hi ? 5 : 3, G3.hi ? 16 : 9); y.rotateY(g3PI / 2); y.rotateZ(a + f * d + g3PI / 2); const P = g3P(rp[p], a + f * d, z + h); y.translate(P.x, P.y, P.z); bd.push(y); } }
   }
-  for (const k in W) g3M(A, g3Merge(W[k]), M[k], 'vin'); for (const p of 'abc') g3M(A, g3Merge(C[p]), E[p], 'cel'); g3M(A, g3Merge(li), g3MIns(0xefe6c2), 'izo'); g3M(A, g3Merge(wd), g3MIns(0xb98a4a), 'kli'); g3M(A, g3Merge(bd), g3MIns(0xf5f2e6), 'cel');
+  for (const k in W) g3M(A, g3Merge(W[k]), M[k], 'vin'); for (const p of 'abc') if (C[p].length) g3M(A, g3Merge(C[p]), E[p], 'cel'); g3M(A, g3Merge(li), g3MIns(0xefe6c2), 'izo'); g3M(A, g3Merge(wd), g3MIns(0xb98a4a), 'kli'); g3M(A, g3Merge(bd), g3MIns(0xf5f2e6), 'cel');
   const gap = g3Gap(g, 1.59, g3L, 1.525, 1.665, g3L / 2 + 0.02), hs = g3House(g), poles = new T3D.Group(); gap.userData.nocut = 1; g3Pt(gap, 'mez'); g.add(poles);
   for (let k = 0; k < 2 * pp; k++) { const l = g3Label(k % 2 ? 'N' : 'S', '#fff', pp > 2 ? 0.34 : 0.42, k % 2 ? '#c4240f' : '#1d5d97'); l.position.copy(g3P(1.6, k * g3PI / pp, g3L / 2 + 1.05)); poles.add(l); }
-  for (let k = 0; k < 6 * pp; k++) { const a = (k + 0.5) * g3TAU / (6 * pp), [p, sg] = beltOf(pp * a); const l = g3Label((sg < 0 ? '−' : '') + p.toUpperCase(), '#fff', pp > 2 ? 0.19 : 0.24, { a: '#c4240f', b: '#8a6400', c: '#1d5d97' }[p]); l.position.copy(g3P(2.36, a, g3L / 2 + 0.25)); g.add(l); }
+  for (let k = 0, nb = (bf === beltOf ? 6 : 4) * pp; k < nb; k++) { const a = (k + (bf === beltOf ? 0.5 : 0)) * g3TAU / nb, [p, sg] = bf(pp * a); const l = g3Label((sg < 0 ? '−' : '') + p.toUpperCase(), '#fff', pp > 2 ? 0.19 : 0.24, { a: '#c4240f', b: '#8a6400', c: '#1d5d97' }[p]); l.position.copy(g3P(2.36, a, g3L / 2 + 0.25)); g.add(l); }
   const sh = { a: 0, b: 0, c: 0 };
-  return { M, E, gap, poles, pp,
+  return { M, E, gap, poles, pp, A, hs,
     apply(st) { g3Cut(A, st.cut); g3Cut(hs.H, st.cut); g3Cut(hs.F, st.cut); hs.apply(st); gap.visible = st.fld; poles.children.forEach(l => { l.userData.off = !st.fld; }); },
     set(ph, B, fa, mag, st) { for (const p of 'abc') { g3SetI(M[p + 1], ph[p], st.phc && p); g3SetI(M[p + -1], -ph[p], st.phc && p); g3SetI(E[p], Math.abs(ph[p]) * (st.phc ? 1 : 0.55), st.phc && p); if (!st.phc) { E[p].color.set(G3C.cu); E[p].emissive.setRGB(0.5 * Math.abs(ph[p]), 0.2 * Math.abs(ph[p]), 0.02); } } if (st.fld) gap.set(B); poles.rotation.z = fa; poles.children.forEach(l => { l.material.opacity = Math.min(1, mag); }); }, sh };
 }
 /* --- klec nakrátko: šikmé tyče, kruhy s lopatkami, plechy s odlehčovacími otvory --- */
-function g3Cage(g) {
+function g3Cage(g, bare, sec) {
   const r = new T3D.Group(); g.add(r); const sk = g3TAU / NS, irM = g3MLam(0xaeb7bd); irM.transparent = true; const s = g3Pts(g3Arc(1.5, 0, g3TAU, 112).slice(0, -1)); const hole = (x, y, q, n = 12) => s.holes.push(new T3D.Path(g3Arc(q, 0, g3TAU, G3.hi ? n : Math.max(8, n * 0.6 | 0)).slice(0, -1).map(e => new T3D.Vector2(x + e[0], y + e[1])))); hole(0, 0, 0.42, 36); for (let k = 0; k < 6; k++) hole(0.82 * Math.cos(k * g3TAU / 6), 0.82 * Math.sin(k * g3TAU / 6), 0.17, 20); for (let k = 0; k < NB; k++) hole(1.385 * Math.cos(k * g3TAU / NB), 1.385 * Math.sin(k * g3TAU / NB), 0.088);
   const ig = new T3D.ExtrudeGeometry(s, { depth: g3L, steps: G3.hi ? 10 : 4, bevelEnabled: false, curveSegments: 12 }); ig.translate(0, 0, -g3L / 2); g3M(r, g3Face(g3Twist(ig, g3L, sk)), irM, 'rot');
-  const bm = new T3D.MeshStandardMaterial({ metalness: 0.45, roughness: 0.36 }), bg = new T3D.CylinderGeometry(0.085, 0.085, g3L + 0.24, G3.hi ? 14 : 8, G3.hi ? 12 : 4); bg.rotateX(g3PI / 2); bg.translate(1.385, 0, 0); g3Twist(bg, g3L, sk); const bars = new T3D.InstancedMesh(bg, bm, NB), o = new T3D.Object3D(); for (let k = 0; k < NB; k++) { o.rotation.z = k * g3TAU / NB; o.updateMatrix(); bars.setMatrixAt(k, o.matrix); bars.setColorAt(k, g3Cur(0)); } bars.frustumCulled = false; r.add(g3Pt(bars, 'tyc'));
-  const em = g3Mat(0xccd2d6, { m: 0.72, r: 0.38 }), R = []; for (const z of [-1, 1]) { R.push(g3GRing(1.5, 1.2, 0.26, z * (g3L / 2 + 0.17), 72, 0.04)); for (let k = 0; k < 10; k++) { const a = (k + 0.5) * g3TAU / 10; R.push(g3GBox(0.26, 0.05, 0.34, 1.35 * Math.cos(a), 1.35 * Math.sin(a), z * (g3L / 2 + 0.44), a)); } for (let k = 0; k < 10; k += 2) { const a = k * g3TAU / 10; R.push(g3GCyl(0.055, 0.2, 12, 1.35 * Math.cos(a), 1.35 * Math.sin(a), z * (g3L / 2 + 0.38))); } } g3M(r, g3Merge(R), em, 'kru');
-  g3Shaft(r); g3Bearing(r, 2.78); g3Bearing(r, -2.78); g3Fan(r); g3M(r, g3GBox(0.62, 0.05, 0.02, 0.93, 0, g3L / 2 + 0.012), g3Mat(0xffffff, { m: 0 }));
+  const bm = new T3D.MeshStandardMaterial({ metalness: 0.45, roughness: 0.36 }), bg = new T3D.CylinderGeometry(0.085, 0.085, g3L + (sec ? 0.02 : 0.24), G3.hi ? 14 : 8, G3.hi ? 12 : 4); bg.rotateX(g3PI / 2); bg.translate(1.385, 0, 0); g3Twist(bg, g3L, sk); const bars = new T3D.InstancedMesh(bg, bm, NB), o = new T3D.Object3D(); for (let k = 0; k < NB; k++) { o.rotation.z = k * g3TAU / NB; o.updateMatrix(); bars.setMatrixAt(k, o.matrix); bars.setColorAt(k, g3Cur(0)); } bars.frustumCulled = false; r.add(g3Pt(bars, 'tyc'));
+  const em = g3Mat(0xccd2d6, { m: 0.72, r: 0.38 }), R = []; for (const z of sec ? [-1] : [-1, 1]) { R.push(g3GRing(1.5, 1.2, 0.26, z * (g3L / 2 + 0.17), 72, 0.04)); for (let k = 0; k < 10; k++) { const a = (k + 0.5) * g3TAU / 10; R.push(g3GBox(0.26, 0.05, 0.34, 1.35 * Math.cos(a), 1.35 * Math.sin(a), z * (g3L / 2 + 0.44), a)); } for (let k = 0; k < 10; k += 2) { const a = k * g3TAU / 10; R.push(g3GCyl(0.055, 0.2, 12, 1.35 * Math.cos(a), 1.35 * Math.sin(a), z * (g3L / 2 + 0.38))); } } g3M(r, g3Merge(R), em, 'kru');
+  if (!sec) g3Shaft(r); if (!bare) { g3Bearing(r, 2.78); g3Bearing(r, -2.78); g3Fan(r); } g3M(r, g3GBox(0.62, 0.05, 0.02, 0.93, 0, g3L / 2 + 0.012), g3Mat(0xffffff, { m: 0 }));
   return { r, apply(st) { irM.opacity = st.cage ? 0.14 : 1; irM.depthWrite = !st.cage; }, set(th, f) { r.rotation.z = th; for (let k = 0; k < NB; k++) bars.setColorAt(k, g3Cur(f(k * g3TAU / NB + th))); bars.instanceColor.needsUpdate = true; } };
 }
 /* --- rotor s vyniklými póly --- */
@@ -10187,7 +10190,7 @@ const G3TOUR = {
     ['Rozložený stroj', 'Kotva vysunutá, kartáčový věnec před ní.', [14, 7, 17], [0, 0, 3.4], '', { cut: false }, 1]],
   tr: [['Transformátor', 'Žádné pohyblivé části. Výkon přechází z jednoho vinutí do druhého společným tokem v jádře.', [5, 3, 12], [0, 0, 0], '', {}, 0], ['Jádro', 'Odstupňovaný průřez složený z tenkých orientovaných plechů.', [2, 3.6, 7], [0, 1.5, 0], 'jad', {}, 0], ['Vinutí', 'V řezu je vidět vnitřní vinutí nižšího a vnější vinutí vyššího napětí.', [1.8, 1.2, 6], [0, 0, 0.4], 'vnv', { cut: true }, 0]]
 };
-const g3TK = k => /am$|s-th|tep/.test(k) ? 'am' : /-sm\d?$/.test(k) ? 'sm' : /dc$|ser$/.test(k) ? 'dc' : /^tr/.test(k) ? 'tr' : k.startsWith('s-cv') ? 'cv' + k.slice(4).replace(/\d/, '') : '';
+const g3TK = k => /am$|s-th|tep/.test(k) ? 'am' : /-sm\d?$/.test(k) ? 'sm' : /dc$|ser$/.test(k) ? 'dc' : /^tr/.test(k) ? 'tr' : k === 'pole' ? 'pole' : k.startsWith('s-cv') ? 'cv' + k.slice(4).replace(/\d/, '') : '';
 const g3PartOf = o => { while (o) { if (o.userData.part) return o.userData.part; o = o.parent; } return ''; };
 const g3Solid = o => o.isMesh && !o.isSprite && !o.userData.cap && !o.userData.hl && !o.userData.gnd;
 function g3Each(v, f) { v.root.traverse(o => { if (g3Solid(o)) f(o, g3PartOf(o)); }); }
@@ -10407,20 +10410,6 @@ const TR3 = { k: false };
 document.addEventListener('click', e => { const b = e.target.closest('[data-tr3k]'); if (!b) return; TR3.k = b.dataset.tr3k === '1'; document.querySelectorAll('[data-tr3k]').forEach(x => x.setAttribute('aria-pressed', x === b)); g3Mount($('#tr-3d'), g3Trafo(TR3.k)); });
 
 /* ---------- točivé pole ---------- */
-const g3Pole = () => ({ key: 'pole', cam: [3.3, 4.2, 10], aria: 'Trojrozměrný model točivého pole', opts: [['wav', 'vlna indukce v mezeře', true], ['ax', 'příspěvky fází', true], ['ndl', 'magnetka', true], ['irn', 'železo statoru', true]],
-  note: 'Tři cívky (nebo dvě u dvoufázového vinutí) uložené ve statoru. Barevné šipky jsou příspěvky fází v osách cívek, bílá šipka jejich součet. Zvlněný prstenec ukazuje rozložení pole po obvodu: kde se vzdaluje od osy, je severní pól. Magnetka uprostřed pole následuje.',
-  build(g) {
-    const io = g3Pts(g3Arc(2.35, 0, g3TAU, 90).slice(0, -1)); io.holes.push(new T3D.Path(g3Arc(1.75, 0, g3TAU, 90).slice(0, -1).map(q => new T3D.Vector2(...q)))); const irn = g3Add(g, g3Ex(io, 2), g3Mat(0x9aa4ac, { m: 0.4, t: 0.32 })), geo = PO.geo, ax = poAx(), C = [], pa = [];
-    ax.forEach((d, k) => { const a = d * DEGR, m = g3Mat(G3C.mid), p = 'abc'[k], z = 1.25 + k * 0.16; C.push(m); const u = a + g3PI / 2, w = a - g3PI / 2; for (const [t, s] of [[u, 1], [w, -1]]) { const b = new T3D.Mesh(new T3D.CylinderGeometry(0.11, 0.11, 2.5, 14), m); b.rotation.x = g3PI / 2; b.position.copy(g3P(1.88, t)); g.add(b); void s; }
-      for (const s of [1, -1]) g.add(g3Tube([g3P(1.88, u, s * 1.25), g3P(1.98, u - 0.35, s * (z + 0.2)), g3P(1.98, a, s * (z + 0.35)), g3P(1.98, w + 0.35, s * (z + 0.2)), g3P(1.88, w, s * 1.25)], 0.1, m, 30)); const l = g3Label('osa ' + p, '#fff', 0.26, { a: '#c4240f', b: '#8a6400', c: '#1d5d97' }[p]); l.position.copy(g3P(2.85, a, 0.9)); g.add(l); const r = g3Arrow(G3C[p], 0.05); g.add(r); pa.push(r); });
-    const tot = g3Arrow(0xf4f6f8, 0.085); g.add(tot); const N = 120, pos = new Float32Array((N + 1) * 2 * 3), col = new Float32Array((N + 1) * 2 * 3), idx = []; for (let i = 0; i < N; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); const wg = new T3D.BufferGeometry(); wg.setAttribute('position', new T3D.Float32BufferAttribute(pos, 3)); wg.setAttribute('color', new T3D.Float32BufferAttribute(col, 3)); wg.setIndex(idx); const wav = new T3D.Mesh(wg, new T3D.MeshBasicMaterial({ vertexColors: true, side: T3D.DoubleSide, transparent: true, opacity: 0.85 })); wav.frustumCulled = false; g.add(wav);
-    const nd = new T3D.Group(); for (const s of [1, -1]) { const c = new T3D.Mesh(new T3D.ConeGeometry(0.2, 0.95, 4), g3Mat(s > 0 ? G3C.pos : G3C.neg)); c.rotation.z = -s * g3PI / 2; c.position.x = s * 0.475; nd.add(c); } nd.position.z = -0.9; g.add(nd);
-    return { apply(st) { wav.visible = st.wav; nd.visible = st.ndl; irn.visible = st.irn; }, frame(dt, v) {
-      if (PO.geo !== geo) { setTimeout(() => g3Mount($('#po-3d'), g3Pole())); return false; }
-      const S = poState(PO.wt), A = Math.max(1e-6, ...PO.I), k = 0.78, c = g3c1(); let x = 0, y = 0; S.ax.forEach((d, i) => { g3SetI(C[i], S.ph[i] / A); const a = d * DEGR; pa[i].set(v.st.ax ? k * S.ph[i] : 0, a, new T3D.Vector3(x * k, y * k, 0.02)); x += S.ph[i] * Math.cos(a); y += S.ph[i] * Math.sin(a); });
-      const F = Math.hypot(...S.F), fa = Math.atan2(S.F[1], S.F[0]); tot.set(k * F, fa); if (F > 0.05) nd.rotation.z = fa; if (v.st.wav) { const P = wg.attributes.position, Q = wg.attributes.color; for (let i = 0; i <= N; i++) { const a = i * g3TAU / N, b = F * Math.cos(a - fa), r = 1.45 + 0.17 * b, q = b >= 0 ? c.pos : c.neg, w = 0.25 + 0.75 * Math.min(1, Math.abs(b) / 1.5); for (let j = 0; j < 2; j++) { P.setXYZ(2 * i + j, r * Math.cos(a), r * Math.sin(a), j ? 0.9 : -0.9); Q.setXYZ(2 * i + j, q.r * w + 0.5 * (1 - w), q.g * w + 0.5 * (1 - w), q.b * w + 0.5 * (1 - w)); } } P.needsUpdate = Q.needsUpdate = true; } return PO.play; }, info: () => `ωt = <b>${fmt(PO.wt, 0)}</b>°<br>|F| = <b>${fmt(Math.hypot(...poState(PO.wt).F), 2)}</b> I` };
-  } });
-
 /* ---------- simulace v kapitolách: přehrávání vypočteného běhu ---------- */
 /* společný přehrávač: v.t = 0…1 podél vypočteného průběhu, ukazatel v grafech jede s ním */
 function g3Play(v, dt, dur = 9) {
@@ -12873,7 +12862,7 @@ document.addEventListener('change', e => {
 });
 
 /* ===== Záložka Točivé pole ===== */
-const PO = { d3: true, wt: 0, play: true, spd: 90, I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', vec: true, seq: true, trail: true, pre: 'sym' };
+const PO = { v: '3d', p: 1, rt: 'ndl', thr: 0, wr: 0, ld: 0.05, wt: 0, play: true, spd: 90, I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', vec: true, seq: true, trail: true, pre: 'sym' };
 const PO_PRE = {
   sym: { n: 'Souměrné 3f', I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', t: 'Souměrné trojfázové proudy ve vinutí posunutém o 120°: výsledné pole má stálou velikost 3/2 amplitudy jedné fáze a otáčí se rovnoměrně (kruhové pole). Zpětná složka je nulová.' },
   rev: { n: 'Opačný sled', I: [1, 1, 1], ph: [0, 120, -120], geo: '3f', t: 'Přehozením dvou fází se obrátí sled proudů a pole se točí opačně: na tom je založena reverzace asynchronního motoru a brzdění protiproudem.' },
@@ -12883,11 +12872,12 @@ const PO_PRE = {
   two: { n: 'Dvoufázové 90°', I: [1, 1, 0], ph: [0, -90, 0], geo: '2f', t: 'Dvě cívky posunuté o 90° napájené proudy posunutými o 90°: opět kruhové točivé pole, tentokrát s amplitudou jedné fáze. Tak pracuje jednofázový motor s pomocnou fází a kondenzátorem.' },
   twou: { n: 'Dvoufázové nesouměrné', I: [1, 0.73, 0], ph: [0, -90, 0], geo: '2f', t: 'Příklad z knihy: fáze se 110 a 80 závity posunuté o 90°. Amplitudy mmn jsou různé, pole je točivé eliptické.' }
 };
+PO_PRE.dc = { n: 'Stejnosměrný proud', I: [1, 1, 1], ph: [0, -120, 120], geo: '3f', dc: true, t: 'Stejnosměrné brzdění: do fáze a teče +I, fázemi b a c se vrací po I/2. Pole stojí. Otáčející se klec v něm brzdí, magnetka se srovná do jeho směru a zůstane stát.' };
 const PCOL = ['var(--red)', 'var(--och)', 'var(--blu)'];
 let poRaf = 0, poLast = 0;
 const poAx = () => PO.geo === '2f' ? [0, 90] : [0, 120, 240];
 function poState(wtDeg) {
-  const ax = poAx(), r = Math.PI / 180, wt = wtDeg * r; let Fx = 0, Fy = 0; const ph = [];
+  const ax = poAx(), r = Math.PI / 180, wt = PO.dc ? 0 : wtDeg * r; let Fx = 0, Fy = 0; const ph = [];
   ax.forEach((a, k) => { const i = PO.I[k] * Math.cos(wt + PO.ph[k] * r); ph.push(i); Fx += i * Math.cos(a * r); Fy += i * Math.sin(a * r); });
   /* rozklad: F = F₊ e^{jωt} + F₋ e^{−jωt} */
   let pr = 0, pi_ = 0, nr = 0, ni = 0;
@@ -12923,70 +12913,144 @@ function poField() {
   return [`<svg viewBox="-10 -10 ${W + 20} ${W + 20}" class="pfield" role="img" aria-label="Točivé magnetické pole">${g}</svg>`, S];
 }
 function poWave(S) {
-  const W = 520, H = 230, X = a => 40 + (W - 50) * a / 360, A = Math.max(1, ...PO.I), Y = v => H / 2 - v / A * (H / 2 - 22), r = Math.PI / 180;
-  let g = `<line x1="40" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" class="pgr"/>`;
+  const W = 1100, H = 240, X = a => 40 + (W - 80) * a / 360, A = Math.max(1, ...PO.I), Y = v => H / 2 - v / A * (H / 2 - 22), r = Math.PI / 180;
+  let g = `<line x1="40" x2="${W - 40}" y1="${Y(0)}" y2="${Y(0)}" class="pgr"/>`;
   for (const a of [0, 90, 180, 270, 360]) g += `<text x="${X(a)}" y="${H - 4}" text-anchor="middle" class="psm">${a}°</text><line x1="${X(a)}" x2="${X(a)}" y1="14" y2="${H - 20}" class="pgr2"/>`;
-  S.ax.forEach((_, k) => { if (!PO.I[k]) return; let d = ''; for (let a = 0; a <= 360; a += 4) d += (a ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(PO.I[k] * Math.cos((a + PO.ph[k]) * r)).toFixed(1); g += `<path d="${d}" class="pwv" style="stroke:${PCOL[k]}"/><circle cx="${X(PO.wt % 360).toFixed(1)}" cy="${Y(S.ph[k]).toFixed(1)}" r="5" style="fill:${PCOL[k]}"/><text x="${(X(PO.wt % 360) + 8).toFixed(1)}" y="${(Y(S.ph[k]) + 4).toFixed(1)}" class="plb" style="fill:${PCOL[k]}">i${'abc'[k]}</text>`; });
+  S.ax.forEach((_, k) => { if (!PO.I[k]) return; let d = ''; for (let a = 0; a <= 360; a += 4) d += (a ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(PO.I[k] * Math.cos(((PO.dc ? 0 : a) + PO.ph[k]) * r)).toFixed(1); g += `<path d="${d}" class="pwv" style="stroke:${PCOL[k]}"/><circle cx="${X(PO.wt % 360).toFixed(1)}" cy="${Y(S.ph[k]).toFixed(1)}" r="5" style="fill:${PCOL[k]}"/><text x="${(X(PO.wt % 360) + 8).toFixed(1)}" y="${(Y(S.ph[k]) + 4).toFixed(1)}" class="plb" style="fill:${PCOL[k]}">i${'abc'[k]}</text>`; });
   g += `<line x1="${X(PO.wt % 360)}" x2="${X(PO.wt % 360)}" y1="10" y2="${H - 20}" class="pcur"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="pwave" role="img" aria-label="Průběhy fázových proudů">${g}</svg>`;
 }
+
+/* ---------- siločáry: přesné řešení pro sinusové pole v rotoru a ve jhu statoru (A = konst.) ---------- */
+const PRi = 1.6, PRo = 2.46;
+/* uzavřené siločáry pro amplitudu F a p pólových dvojic; vrací body v osách pole (osa pole na úhlu 0) */
+function poLines(F, p, dl = 0.3) {
+  const out = [], k = PRo ** (2 * p), gy = r => (k * r ** -p - r ** p) / (k * PRi ** -p - PRi ** p);         /* jho: na vnějším okraji nula */
+  for (let c = dl / 2; c < F * 0.985; c += dl) { const a0 = Math.asin(c / F), inn = [], ou = [], n = 22; for (let i = 0; i <= n; i++) { const t = a0 + (Math.PI - 2 * a0) * (0.5 - 0.5 * Math.cos(Math.PI * i / n)), u = Math.min(1, c / (F * Math.sin(t))); inn.push([PRi * u ** (1 / p), t / p]); let lo = PRi, hi = PRo; for (let q = 0; q < 30; q++) { const m = (lo + hi) / 2; if (gy(m) > u) lo = m; else hi = m; } ou.push([lo, t / p]); }
+    for (let s = 0; s < 2 * p; s++) out.push({ s, c, in: inn.map(([r, t]) => [r, t + s * Math.PI / p]), ou: ou.map(([r, t]) => [r, t + s * Math.PI / p]) }); }
+  return out;
+}
+const poFa = S => Math.atan2(S.F[1], S.F[0]), poFm = S => Math.hypot(...S.F);
+const belt2 = e => [['b', -1], ['a', 1], ['b', 1], ['a', -1]][Math.floor((((e / DEGR + 45) % 360) + 360) % 360 / 90)];
+const poBelt = () => PO.geo === '2f' ? belt2 : beltOf;
+/* pohyb rotoru: magnet se pružně zavěsí na pole; klec má moment sousledného a zpětného pole podle Klosse */
+function poStep(dt) {
+  const S = poState(PO.wt), p = PO.p, we = PO.dc ? 0 : PO.spd * DEGR, ws = we / p, n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n, K = s => Math.abs(s) < 1e-6 ? 0 : 2 / (s / 0.18 + 0.18 / s); if (PO.rt === 'nic') return;
+  for (let i = 0; i < n; i++) {
+    if (PO.rt === 'klec') { const w0 = Math.max(0.5, PO.spd * DEGR / p), x = PO.wr / w0; let M = PO.dc ? 0.7 * K(-x) : (S.ap ** 2 * K(1 - x) - S.an ** 2 * K(1 + x)) / 2.25; const l = 0.75 * PO.ld + 0.02; M = Math.abs(x) > 0.01 ? M - l * Math.sign(x) : Math.abs(M) > l ? M - l * Math.sign(M) : -x * 20; PO.wr += h * w0 * 1.6 * M; if (Math.abs(PO.wr) < 0.008 * w0 && Math.abs(M) <= l) PO.wr = 0; }
+    else { const e = poFa(S) - p * PO.thr; PO.wr += h * (70 * poFm(S) / 1.5 * Math.sin(e) - 5 * PO.wr); }
+    PO.thr += h * PO.wr;
+  }
+}
+/* ---------- 2D řez se siločarami ---------- */
+function poCut(wt, o = {}) {
+  const S = poState(wt), W = 520, c = 260, sc = 98, p = PO.p, fa = poFa(S) / p, F = poFm(S), Q = g3Q1(p), bf = poBelt(), A = Math.max(1e-6, ...PO.I), P = (r, a) => (c + sc * r * Math.cos(a)).toFixed(1) + ' ' + (c - sc * r * Math.sin(a)).toFixed(1); let g = `<circle cx="${c}" cy="${c}" r="${sc * PRo}" class="pfe"/><circle cx="${c}" cy="${c}" r="${sc * PRi}" class="pgap"/>`;
+  for (let k = 0; k < Q; k++) { const a = (k + 0.5) * TAU / Q, [ph, sg] = bf(p * a), v = sg * (S.ph['abc'.indexOf(ph)] || 0) / A, [x, y] = P(1.86, a).split(' '), r = Q > 24 ? 10 : 14; g += `<circle cx="${x}" cy="${y}" r="${r}" style="fill:color-mix(in srgb,${v >= 0 ? 'var(--red)' : 'var(--blu)'} ${Math.round(100 * Math.min(1, Math.abs(v)))}%,var(--panel));stroke:${PCOL['abc'.indexOf(ph)]};stroke-width:3"/>` + (o.mini ? '' : v > 0.06 ? `<circle cx="${x}" cy="${y}" r="3.2" class="pkf"/>` : v < -0.06 ? `<path d="M${x - 5} ${y - 5}l10 10m0 -10l-10 10" class="pkx"/>` : ''); }
+  if (PO.lin !== false || o.mini) for (const L of poLines(F, p, o.mini ? 0.42 : 0.24)) { const all = [...L.in, ...[...L.ou].reverse()]; g += `<path d="M${all.map(([r, a]) => P(r, a + fa)).join('L')}Z" class="pln"/>`; if (!o.mini) { const m = L.in[11], q = L.ou[11], d = (r, a, s) => { const z = a + fa, up = s > 0 ? z - Math.PI / 2 : z + Math.PI / 2; return `<path d="M-6 -5L7 0L-6 5Z" transform="translate(${P(r, z)}) rotate(${(-up / DEGR).toFixed(1)})" class="plh"/>`; }, dir = L.s % 2 ? -1 : 1; g += d(m[0], m[1], dir) + d(q[0], q[1], -dir); } }
+  if (F > 0.05) for (let k = 0; k < 2 * p; k++) { const a = fa + k * Math.PI / p, [x, y] = P(2.64 - (o.mini ? 0.02 : 0), a).split(' '), n = k % 2; g += `<circle cx="${x}" cy="${y}" r="${o.mini ? 24 : 15}" style="fill:${n ? 'var(--red)' : 'var(--blu)'}"/><text x="${x}" y="${+y + (o.mini ? 10 : 6)}" text-anchor="middle" class="ppl" style="font-size:${o.mini ? 28 : 17}px">${n ? 'N' : 'S'}</text>`; }
+  if (o.mini) return [`<svg viewBox="-20 -20 560 560" class="pfield pmini" aria-hidden="true">${g}</svg>`, S];
+  /* rotor */
+  const th = PO.thr, rt = PO.rt; if (rt === 'klec') { g += `<circle cx="${c}" cy="${c}" r="${sc * 1.5}" class="prr"/>`; const w0 = PO.spd * DEGR / p, sl = PO.dc ? -PO.wr / w0 : (w0 - PO.wr) / w0; for (let k = 0; k < 28; k++) { const a = th + k * TAU / 28, i = clamp(sl * 3, -1, 1) * Math.min(1, F / 1.5) * Math.cos(p * a - poFa(S)), [x, y] = P(1.36, a).split(' '); g += `<circle cx="${x}" cy="${y}" r="7" style="fill:color-mix(in srgb,${i >= 0 ? 'var(--red)' : 'var(--blu)'} ${Math.round(100 * Math.abs(i))}%,var(--panel));stroke:var(--ink)"/>`; } g += `<path d="M${P(0.2, th)}L${P(1.15, th)}" class="prm"/>`; }
+  else if (rt === 'mag') { g += `<circle cx="${c}" cy="${c}" r="${sc * 1.2}" class="prr"/>`; for (let k = 0; k < 2 * p; k++) { const a0 = th + (k - 0.42) * Math.PI / p, a1 = th + (k + 0.42) * Math.PI / p, lg = a1 - a0 > Math.PI ? 1 : 0, R1 = 1.48 * sc, R2 = 1.2 * sc, n = k % 2; g += `<path d="M${P(1.48, a0)}A${R1} ${R1} 0 ${lg} 0 ${P(1.48, a1)}L${P(1.2, a1)}A${R2} ${R2} 0 ${lg} 1 ${P(1.2, a0)}Z" style="fill:${n ? 'var(--blu)' : 'var(--red)'};fill-opacity:.8"/>`; const [x, y] = P(1.34, th + k * Math.PI / p).split(' '); g += `<text x="${x}" y="${+y + 6}" text-anchor="middle" class="ppl" style="font-size:16px">${n ? 'S' : 'N'}</text>`; } }
+  else if (rt === 'ndl') for (let k = 0; k < 2 * p; k++) { const a = th + k * Math.PI / p; g += `<path d="M${P(1.32, a)}L${P(0.2, a + Math.PI / 2)}L${P(0.2, a - Math.PI / 2)}Z" style="fill:${k % 2 ? 'var(--blu)' : 'var(--red)'};stroke:var(--panel)"/>`; }
+  if (PO.vec && p === 1) { let x0 = 0, y0 = 0; const V = 0.86; S.ax.forEach((a, k) => { const x1 = x0 + V * S.ph[k] * Math.cos(a * DEGR), y1 = y0 + V * S.ph[k] * Math.sin(a * DEGR); if (Math.hypot(x1 - x0, y1 - y0) > 0.03) g += `<line x1="${c + sc * x0}" y1="${c - sc * y0}" x2="${c + sc * x1}" y2="${c - sc * y1}" class="pvec" style="stroke:${PCOL[k]}" marker-end="url(#pm${'rob'[k]})"/>`; x0 = x1; y0 = y1; }); g += `<line x1="${c}" y1="${c}" x2="${c + sc * x0}" y2="${c - sc * y0}" class="pres" marker-end="url(#pmk)"/>`; }
+  return [`<svg viewBox="-20 -20 560 560" class="pfield" role="img" aria-label="Řez strojem se siločarami točivého pole"><defs>${['k', 'r', 'o', 'b'].map((k, i) => `<marker id="pm${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${['var(--ink)', 'var(--red)', 'var(--och)', 'var(--blu)'][i]}"/></marker>`).join('')}</defs>${g}</svg>`, S];
+}
+/* ---------- rozvinutý obvod: schodovitá vlna a její základní harmonická ---------- */
+function poUnroll(S) {
+  const p = PO.p, Q = g3Q1(p), bf = poBelt(), W = 1100, H = 300, x0 = 50, w = 1030, y0 = 180, hy = 78, X = a => x0 + w * a / TAU, step = I => { let f = 0; const o = []; for (let k = 0; k < Q; k++) { const [ph, s] = bf(p * (k + 0.5) * TAU / Q); f -= s * (I['abc'.indexOf(ph)] || 0); o.push(f); } const m = o.reduce((a, b) => a + b, 0) / Q; return o.map(v => v - m); }, fund = o => { let c = 0, s = 0; for (let k = 0; k < Q; k++) { const a = (k + 1) * TAU / Q; c += o[k] * Math.cos(p * a) * 2 / Q; s += o[k] * Math.sin(p * a) * 2 / Q; } return [c, s]; }, u = fund(step([1, 0, 0])), nk = 1 / u[0], o = step(S.ph).map(v => v * nk), mx = 1.9, Y = v => y0 - hy * v / mx, A = Math.max(1e-6, ...PO.I);
+  let g = ''; for (let k = 0; k < Q; k++) { const [ph, s] = bf(p * (k + 0.5) * TAU / Q), v = s * (S.ph['abc'.indexOf(ph)] || 0) / A, x = X(k * TAU / Q), d = w / Q; g += `<rect x="${(x + 2).toFixed(1)}" y="30" width="${(d - 4).toFixed(1)}" height="26" rx="4" style="fill:color-mix(in srgb,${v >= 0 ? 'var(--red)' : 'var(--blu)'} ${Math.round(100 * Math.min(1, Math.abs(v)))}%,var(--panel));stroke:${PCOL['abc'.indexOf(ph)]};stroke-width:2.5"/><text x="${(x + d / 2).toFixed(1)}" y="74" text-anchor="middle" class="psm">${s < 0 ? '−' : ''}${ph}</text>`; }
+  g += `<line x1="${x0}" x2="${x0 + w}" y1="${y0}" y2="${y0}" class="pgr"/>`; for (let d = 0; d <= 360; d += 30) g += `<text x="${X(d * DEGR).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="psm">${d}°</text>`;
+  if (PO.vec) S.ax.forEach((a, k) => { let d = ''; for (let i = 0; i <= 120; i++) { const t = i * TAU / 120; d += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(S.ph[k] * Math.cos(p * t - a * DEGR)).toFixed(1); } g += `<path d="${d}" class="pwv" style="stroke:${PCOL[k]};stroke-width:1.6"/>`; });
+  let d = ''; for (let k = -1; k < Q; k++) { const v = o[(k + Q) % Q], a = Math.max(0, (k + 0.5) * TAU / Q), b = Math.min(TAU, (k + 1.5) * TAU / Q); d += (d ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(v).toFixed(1) + 'L' + X(b).toFixed(1) + ' ' + Y(v).toFixed(1); } g += `<path d="${d}" class="pst"/>`; let e = ''; for (let i = 0; i <= 160; i++) { const t = i * TAU / 160; e += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(S.F[0] * Math.cos(p * t) + S.F[1] * Math.sin(p * t)).toFixed(1); } g += `<path d="${e}" class="pwb"/>`;
+  const F = poFm(S), fa = poFa(S) / p; if (F > 0.06) for (let k = 0; k < 2 * p; k++) { const a = (((fa + k * Math.PI / p) % TAU) + TAU) % TAU, n = k % 2; g += `<circle cx="${X(a).toFixed(1)}" cy="${Y(n ? -F : F).toFixed(1)}" r="12" style="fill:${n ? 'var(--red)' : 'var(--blu)'}"/><text x="${X(a).toFixed(1)}" y="${(Y(n ? -F : F) + 5).toFixed(1)}" text-anchor="middle" class="ppl" style="font-size:14px">${n ? 'N' : 'S'}</text>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" class="pwave" role="img" aria-label="Rozvinutý obvod statoru s vlnou magnetického napětí">${g}</svg>`;
+}
+/* ---------- 3D: stroj v příčném řezu ---------- */
+G3I.sil = ['Siločáry', 'Vypočtené uzavřené čáry sinusového pole: rotorem projdou napříč, vrátí se jhem statoru. Hustota odpovídá velikosti pole.', 'Celý obraz se otáčí jako tuhé těleso, přestože se žádný vodič nehýbe: mění se jen proudy v drážkách.', 'Teče v siločárách něco?', 'Ne, čára jen ukazuje směr indukce. Uzavřená je proto, že magnetické pole nemá zdroje (div B = 0).'];
+G3I.mgn = ['Magnetka', 'Zkušební magnet na ložisku.', 'Srovná se do směru pole a otáčí se s ním synchronně. Tak pracuje synchronní motor.', 'Proč se skutečný synchronní motor takhle nerozběhne na 50 Hz?', 'Pole by ho předběhlo dřív, než stihne zrychlit setrvačnou hmotu. Střední moment je nula, proto potřebuje rozběhovou klec nebo měnič.'];
+G3I.vek = ['Vektory magnetického napětí', 'Červená, žlutá a modrá šipka jsou příspěvky fází v osách cívek, bílá jejich součet.', 'Jednotlivé příspěvky jen mění délku a znaménko, otáčí se až součet.', 'Jakou má součet velikost?', 'U souměrné trojfázové soustavy 3/2 amplitudy jedné fáze, v každém okamžiku stejnou.'];
+G3TOUR.pole = [['Stroj v řezu', 'Přední polovina je odříznutá. V drážkách svítí vodiče podle okamžitého proudu: červeně k vám, modře od vás.', [3.4, 2.6, 9], [0, 0, 0], '', { rez: true, lin: true, vek: true }, 0], ['Siločáry', 'Pás červených a pás modrých vodičů vytvoří mezi sebou pole. Čáry procházejí rotorem a vracejí se jhem.', [0.6, 0.4, 8.4], [0, 0, 0], 'sil', { rez: true, lin: true, vek: false }, 0], ['Vodiče v drážkách', 'Každá fáze zabírá na každý pól jeden pás drážek. Sledujte, jak se maximum proudu přesouvá z pásu na pás, ačkoli vodiče stojí.', [1.6, 3.2, 4.6], [0, 1.5, 0], 'vin', { rez: true, lin: true, vek: false }, 0], ['Rotor', 'Magnetka jde přesně s polem. Přepněte na klec: ta musí být pomalejší, aby se v ní něco indukovalo.', [1.2, 1.4, 4.8], [0, 0, 0], '', { rez: true, lin: false, vek: false }, 0], ['Celé vinutí', 'Bez řezu jsou vidět čela cívek: každá cívka spojuje drážky vzdálené o pólovou rozteč.', [5.4, 4, 9.4], [0, 0, 0], 'cel', { rez: false, lin: false, vek: false }, 0]];
+const g3Pole = () => ({ key: 'pole', cam: (G3ST.pole || {}).rez === false ? [4.6, 3.4, 11] : [2.7, 2.1, 9.2], aria: 'Trojrozměrný model stroje s točivým polem', opts: [['rez', 'příčný řez', true], ['lin', 'siločáry (jen v řezu)', true], ['sip', 'šipky indukce v mezeře', false], ['vek', 'vektory fází a součet', true], ['phc', 'barvit podle fází', false]],
+  note: 'Skutečné vinutí v drážkách, rozříznuté napříč. Červené vodiče vedou proud k vám, modré od vás. Siločáry jsou vypočtené pro okamžitou velikost pole, písmena N a S jsou póly statoru.',
+  build(g) {
+    const p = PO.p, sec = (G3ST.pole || {}).rez !== false, B = new T3D.Group(); g.add(B); if (sec) { B.scale.z = 0.5; B.position.z = -g3L / 4; } const St = g3ACStator(B, p, poBelt(), sec); B.remove(St.hs.H, St.hs.F, St.gap); g.add(St.poles); const sh0 = r => { if (sec) g3M(r, g3GCyl(0.42, g3L + 0.02, 40, 0, 0), g3MSteel(), 'hri'); else g3Shaft(r); };
+    let R = null, r = new T3D.Group(); if (PO.rt === 'klec') { R = g3Cage(B, true, sec); r = R.r; if (sec) sh0(r); } else { (PO.rt === 'mag' ? B : g).add(r); if (PO.rt === 'mag') { const c = g3Pts(g3Arc(1.2, 0, g3TAU, 80).slice(0, -1)); c.holes.push(new T3D.Path(g3Arc(0.42, 0, g3TAU, 36).slice(0, -1).map(q => new T3D.Vector2(...q)))); g3M(r, g3Face(g3Ex(c, g3L)), g3MLam(0x9aa5ad), 'jrp'); for (let k = 0; k < 2 * p; k++) { const a = k * g3PI / p, w = 0.42 * g3PI / p; g3M(r, g3Ex(g3Sector(1.2, 1.48, a - w, a + w, Math.max(8, 40 / p | 0)), g3L), g3Mat(k % 2 ? G3C.neg : G3C.pos, { m: 0.2, r: 0.4 }), 'mag'); const l = g3Label(k % 2 ? 'S' : 'N', '#fff', 0.26, k % 2 ? '#1d5d97' : '#c4240f'); l.position.copy(g3P(1.34, a, g3L / 2 + (sec ? 0.25 : 0.2))); r.add(l); } sh0(r); }
+      else if (PO.rt === 'ndl') { for (let k = 0; k < 2 * p; k++) { const a = k * g3PI / p, s = g3Pts([[1.36, 0], [0, 0.26], [0, -0.26]].map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)])); const m = g3M(r, g3Ex(s, 0.16, 1), g3Mat(k % 2 ? G3C.neg : G3C.pos, { m: 0.35, r: 0.3 }), 'mgn'); m.position.z = -0.12; m.userData.keep = 1; } const h = g3M(r, g3At(new T3D.CylinderGeometry(0.16, 0.16, 0.34, 28), 0, 0, -0.1, 0, g3PI / 2), g3MBrass(), 'mgn'); h.userData.keep = 1; } }
+    const zf = 0.07, LG = new T3D.Group(); g3Pt(LG, 'sil'); g.add(LG); const lm = new T3D.MeshBasicMaterial({ color: 0x0f4c81 }), cache = {}, lines = q => cache[q] ||= (() => { const G = new T3D.Group(), T = []; for (const L of poLines(q / 10, p, 0.3)) { const pts = [...L.in, ...[...L.ou].reverse()].filter((_, i, a) => i === 0 || i !== a.length / 2).map(([rr, a]) => new T3D.Vector3(rr * Math.cos(a), rr * Math.sin(a), 0)); T.push(new T3D.TubeGeometry(new T3D.CatmullRomCurve3(pts, true, 'centripetal'), 70, 0.02, 5, true)); const dir = L.s % 2 ? -1 : 1; for (const [m, d] of [[L.in[11], dir], [L.ou[11], -dir]]) { const c = new T3D.ConeGeometry(0.065, 0.19, 10); c.rotateZ(m[1] + (d > 0 ? g3PI : 0)); c.translate(m[0] * Math.cos(m[1]), m[0] * Math.sin(m[1]), 0); T.push(c); } } if (T.length) { const m = new T3D.Mesh(g3Merge(T), lm); m.userData.nocut = 1; G.add(m); } LG.add(G); return G; })(); LG.position.z = sec ? 0.035 : g3L / 2 + 0.95;
+    /* šipky indukce */
+    const NA = 48, ag = g3Merge([g3At(new T3D.CylinderGeometry(0.018, 0.018, 0.7, 6), 0.35, 0, 0, g3PI / 2), g3At(new T3D.ConeGeometry(0.06, 0.3, 10), 0.85, 0, 0, -g3PI / 2)]), AI = new T3D.InstancedMesh(ag, new T3D.MeshBasicMaterial(), NA), ob = new T3D.Object3D(), cr = new T3D.Color(0xd4200f), cb = new T3D.Color(0x1d5d97); AI.frustumCulled = false; AI.userData.nocut = 1; for (let k = 0; k < NA; k++) AI.setColorAt(k, cr); g3Pt(AI, 'mez'); g.add(AI);
+    const VG = new T3D.Group(); VG.position.z = sec ? 0.32 : g3L / 2 + 1.1; g3Pt(VG, 'vek'); g.add(VG); const pa = poAx().map((_, k) => { const a = g3Arrow(G3C['abc'[k]], 0.036); VG.add(a); return a; }), tot = g3Arrow(0xf7f9fa, 0.055); VG.add(tot); let last = -1; const rl = St.poles.children;
+    const lbs = B.children.filter(o => o.userData.lbl); return { apply(s) { if (!!s.rez !== sec) { setTimeout(() => { const v = G3.v; if (!v || v.def.key !== 'pole') return; const f = v.full, st = v.step, tb = v.tab; g3Mount(v.host, g3Pole()); if (f) { const w = g3Full(G3.v, true); w.step = st; w.tab = tb; g3Side(w); } }); return; }  LG.visible = !!s.lin && sec; AI.visible = !!s.sip; VG.visible = !!s.vek && p === 1; rl.forEach(l => { l.userData.off = false; l.position.z = s.rez ? 0.25 : g3L / 2 + 1.05; }); lbs.forEach(o => { o.position.z = g3L / 2 + (sec ? 0.2 : 0.25); }); },
+      frame(dt, v) { const S0 = poState(PO.wt), A = Math.max(1e-6, ...PO.I), F = poFm(S0), fe = poFa(S0), st = { ...v.st, fld: false }; St.set({ a: S0.ph[0] / A, b: (S0.ph[1] || 0) / A, c: (S0.ph[2] || 0) / A }, null, fe / p, F, st); rl.forEach(l => { l.position.x = 2.72 * Math.cos(rl.indexOf(l) * g3PI / p); l.position.y = 2.72 * Math.sin(rl.indexOf(l) * g3PI / p); }); r.rotation.z = PO.thr; if (R) { const w0 = PO.spd * DEGR / p, sl = PO.dc ? -PO.wr / w0 : (w0 - PO.wr) / w0; R.set(PO.thr, th => clamp(sl * 3, -1, 1) * Math.min(1, F / 1.5) * Math.cos(p * th - fe)); }
+        if (v.st.lin) { const q = Math.min(30, Math.round(F * 10)); if (q !== last) { if (cache[last]) cache[last].visible = false; if (q > 1) lines(q).visible = true; last = q; } LG.rotation.z = fe / p; }
+        if (v.st.sip) { for (let k = 0; k < NA; k++) { const a = k * g3TAU / NA, b = F / 1.5 * Math.cos(p * a - fe), L = 0.62 * Math.abs(b), o = b > 0; ob.position.set((o ? 1.62 - L / 2 : 1.62 + L / 2) * Math.cos(a), (o ? 1.62 - L / 2 : 1.62 + L / 2) * Math.sin(a), sec ? 0.1 : g3L / 2 + 0.9); ob.rotation.z = a + (o ? 0 : g3PI); ob.scale.set(Math.max(0.001, L), 1, 1); ob.updateMatrix(); AI.setMatrixAt(k, ob.matrix); AI.setColorAt(k, o ? cb : cr); } AI.instanceMatrix.needsUpdate = AI.instanceColor.needsUpdate = true; }
+        if (VG.visible) { const k = 0.86; let x = 0, y = 0; S0.ax.forEach((d, i) => { const a = d * DEGR; pa[i].set(k * S0.ph[i], a, new T3D.Vector3(x * k, y * k, 0)); x += S0.ph[i] * Math.cos(a); y += S0.ph[i] * Math.sin(a); }); tot.set(k * F, fe, new T3D.Vector3(0, 0, 0.12)); }
+        return PO.play; }, info: () => { const w0 = PO.spd * DEGR / p; return `ωt = <b>${fmt(PO.dc ? 0 : PO.wt % 360, 0)}</b>°<br>|F| = <b>${fmt(poFm(poState(PO.wt)), 2)}</b> I${PO.rt === 'klec' && !PO.dc ? `<br>skluz <b>${fmt((1 - PO.wr / w0) * 100, 0)}</b> %` : ''}`; } };
+  } });
+/* ---------- stránka ---------- */
 function poInfo(S) {
-  const ap = S.ap, an = S.an, typ = an < 0.02 * Math.max(ap, 1e-9) ? 'kruhové točivé' : Math.abs(ap - an) < 0.02 * Math.max(ap, an, 1e-9) ? 'pulzující (neotáčí se)' : 'eliptické točivé';
-  const dir = ap > an + 1e-6 ? 'proti směru hodinových ručiček (a → b → c)' : an > ap + 1e-6 ? 'po směru hodinových ručiček (opačný sled)' : '–';
-  return `<table class="fzout"><tbody><tr><td>Druh pole</td><td>${typ}</td></tr><tr><td>Smysl otáčení</td><td>${dir}</td></tr><tr><td>|F| v tomto okamžiku</td><td>${fmt(Math.hypot(...S.F), 2)}</td></tr><tr><td>Sousledná složka |F₊|</td><td>${fmt(ap, 3)}</td></tr><tr><td>Zpětná složka |F₋|</td><td>${fmt(an, 3)}</td></tr><tr><td>Poloosy elipsy |F₊| ± |F₋|</td><td>${fmt(ap + an, 2)} / ${fmt(Math.abs(ap - an), 2)}</td></tr></tbody></table>`;
+  const ap = S.ap, an = S.an, typ = PO.dc ? 'stojící (stejnosměrné)' : an < 0.02 * Math.max(ap, 1e-9) ? 'kruhové točivé' : Math.abs(ap - an) < 0.02 * Math.max(ap, an, 1e-9) ? 'pulzující (neotáčí se)' : 'eliptické točivé', p = PO.p, ns = 3000 / p, w0 = PO.spd * DEGR / p, nr = PO.rt === 'nic' ? '–' : fmt(Math.abs(PO.wr / w0) < 0.004 ? 0 : PO.wr / w0 * ns, 0) + ' ot/min';
+  const dir = PO.dc ? '–' : ap > an + 1e-6 ? 'proti směru hodin (a → b → c)' : an > ap + 1e-6 ? 'po směru hodin (opačný sled)' : 'žádný';
+  return `<table class="fzout"><tbody>${[['Druh pole', typ], ['Smysl otáčení', dir], ['Otáčky pole při 50 Hz', PO.dc || Math.abs(ap - an) < 1e-6 ? '0' : fmt(ns, 0) + ' ot/min'], ['Rotor (stejné měřítko)', nr], ['|F| právě teď', fmt(poFm(S), 2) + ' I'], ...(PO.dc ? [] : [['Sousledná |F₊| a zpětná |F₋|', fmt(ap, 2) + ' a ' + fmt(an, 2)], ['Největší a nejmenší |F|', fmt(ap + an, 2) + ' a ' + fmt(Math.abs(ap - an), 2)]])].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
 }
 const poSl = (id, l, min, max, st, v, u) => `<label class="fr"><span><span>${l}</span> <b id="pov-${id}">${fmt(v, st < 1 ? 2 : 0)} ${u}</b></span><input type="range" data-po="${id}" min="${min}" max="${max}" step="${st}" value="${v}"></label>`;
+const poSeg = (k, L) => `<span class="seg pseg">${L.map(([v, t]) => `<button type="button" data-pos="${k}:${v}" aria-pressed="${String(PO[k]) === String(v)}">${t}</button>`).join('')}</span>`;
 function renderPole(el) {
-  const pre = PO_PRE[PO.pre];
-  el.innerHTML = `<div class="wrap"><h2>Točivé magnetické pole</h2><p class="lead">Tři cívky posunuté o 120° (nebo dvě o 90°) a jejich proudy. Barevné šipky jsou příspěvky jednotlivých fází, černá šipka (ve 3D bílá) výsledné magnetomotorické napětí F, šedá čára jeho dráha za periodu. Čárkovaně rozklad na sousledné a zpětné točivé pole.</p>
-<div class="arts one"><article><h3>Jak pole vzniká</h3>
-<p>Cívka fáze k s osou natočenou o úhel α<sub>k</sub> vytváří pulzující magnetomotorické napětí ve směru své osy: F<sub>k</sub> = N i<sub>k</sub>(t) e<sup>jα<sub>k</sub></sup>. Výsledné pole je jejich vektorový součet. Pro proudy i<sub>k</sub> = I<sub>k</sub> cos(ωt + φ<sub>k</sub>) platí</p>
-<p class="peq">F(t) = F₊ e<sup>jωt</sup> + F₋ e<sup>−jωt</sup>, &nbsp; F₊ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> + φ<sub>k</sub>)</sup>, &nbsp; F₋ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> − φ<sub>k</sub>)</sup>.</p>
-<p>Sousledná složka F₊ se točí ve smyslu sledu fází, zpětná F₋ opačně. U souměrného trojfázového vinutí (α = 0°, 120°, 240°) se souměrnými proudy (φ = 0°, −120°, +120°) je F₋ = 0 a |F₊| = 3/2 I: pole je kruhové a točí se synchronní rychlostí n<sub>s</sub> = 60 f/p. Pro p pólových dvojic se pole za jednu periodu otočí jen o 1/p otáčky.</p>
-<p>Jakákoli nesouměrnost dá nenulovou F₋ a pole je eliptické; když |F₊| = |F₋|, pole jen pulzuje (jednofázové vinutí, výpadek fáze). V laboratoři totéž uvidíte uvnitř asynchronního motoru: drážky statoru obarvené podle proudu a pole ve vzduchové mezeře.</p></article></div>
-<h3 class="wh">Ukázka</h3>
-<div class="cbar"><span class="seg">${[[1, '3D model'], [0, 'Schéma 2D']].map(([k, t]) => `<button type="button" data-po3="${k}" aria-pressed="${!!k === PO.d3}">${t}</button>`).join('')}</span></div><div class="cbar"><span class="seg pseg">${Object.entries(PO_PRE).map(([k, p]) => `<button type="button" data-pop="${k}" aria-pressed="${PO.pre === k}">${p.n}</button>`).join('')}</span></div>
-<div class="pgrid">${PO.d3 ? '<div class="card" id="po-3d"></div><div id="po-f" hidden></div>' : '<figure class="sch pfig" id="po-f"></figure>'}<div class="pside"><div class="fzctl"><div class="lrow"><button type="button" class="btn big" id="po-go">${PO.play ? '❚❚ Zastavit' : '▶ Spustit'}</button><label class="chk"><input type="checkbox" data-poc="vec"${PO.vec ? ' checked' : ''}><span>příspěvky fází</span></label><label class="chk"><input type="checkbox" data-poc="seq"${PO.seq ? ' checked' : ''}><span>F₊ a F₋</span></label><label class="chk"><input type="checkbox" data-poc="trail"${PO.trail ? ' checked' : ''}><span>dráha</span></label></div>
-<div class="fzrows">${poSl('wt', 'ωt', 0, 360, 1, Math.round(PO.wt % 360), '°')}${poSl('spd', 'Rychlost animace', 10, 360, 10, PO.spd, '°/s')}
+  const pre = PO_PRE[PO.pre], d3 = PO.v === '3d';
+  el.innerHTML = `<div class="wrap ppg"><h2>Točivé magnetické pole</h2><p class="lead">Vodiče stojí, mění se jen proudy, a přesto se pole otáčí. Zkuste si, na čem to závisí a co s tím udělá rotor.</p>
+<div class="cbar"><span class="seg pseg">${Object.entries(PO_PRE).map(([k, p]) => `<button type="button" data-pop="${k}" aria-pressed="${PO.pre === k}">${p.n}</button>`).join('')}</span></div>
+<p id="po-txt" class="potx">${sub(pre ? pre.t : 'Vlastní nastavení.')}</p>
+<div class="pgrid"><div class="card pomain"><div class="lrow">${poSeg('v', [['3d', '3D stroj'], ['2d', 'Siločáry v řezu'], ['vec', 'Vektory']])}</div>${d3 ? '<div id="po-3d"></div><div id="po-f" hidden></div>' : '<figure class="pfig" id="po-f"></figure>'}</div>
+<div class="card pside"><div class="lrow"><button type="button" class="btn big" id="po-go">${PO.play ? '❚❚ Zastavit' : '▶ Spustit'}</button>${PO.rt === 'klec' ? '<button type="button" class="btn" id="po-kick">Roztočit rukou</button>' : ''}</div>
+<div class="lrow"><b class="lgh">Rotor</b>${poSeg('rt', [['ndl', 'magnetka'], ['mag', 'magnety'], ['klec', 'klec'], ['nic', 'žádný']])}</div><div class="lrow"><b class="lgh">Póly</b>${poSeg('p', [[1, '2p = 2'], [2, '4'], [3, '6'], [4, '8']])}</div>
+<div class="fzrows">${poSl('wt', 'ωt', 0, 360, 1, Math.round(PO.wt % 360), '°')}${poSl('spd', 'Rychlost animace', 10, 360, 10, PO.spd, '°/s')}${PO.rt === 'klec' ? poSl('ld', 'Zatížení rotoru', 0, 1.2, 0.05, PO.ld, '') : ''}
 ${[0, 1, 2].filter(k => PO.geo === '3f' || k < 2).map(k => poSl('I' + k, `Amplituda i<sub>${'abc'[k]}</sub>`, 0, 1.5, 0.05, PO.I[k], '')).join('')}
 ${[1, 2].filter(k => PO.geo === '3f' || k < 2).map(k => poSl('p' + k, `Fáze i<sub>${'abc'[k]}</sub> vůči i<sub>a</sub>`, -180, 180, 5, PO.ph[k], '°')).join('')}</div>
-<div id="po-info"></div></div></div></div>
-<div class="pgrid2"><figure class="sch" id="po-w"></figure><div><h3>Co ukázka ukazuje</h3><p id="po-txt">${sub(pre ? pre.t : 'Vlastní nastavení.')}</p></div></div>
-</div>`;
-  poDraw(); poStart(); if (PO.d3) g3Mount($('#po-3d'), g3Pole()); else g3Drop();
+<div class="lrow">${d3 ? '' : `<label class="chk"><input type="checkbox" data-poc="vec"${PO.vec ? ' checked' : ''}><span>příspěvky fází</span></label>`}${PO.v === 'vec' ? `<label class="chk"><input type="checkbox" data-poc="seq"${PO.seq ? ' checked' : ''}><span>F₊ a F₋</span></label><label class="chk"><input type="checkbox" data-poc="trail"${PO.trail ? ' checked' : ''}><span>dráha</span></label>` : ''}</div><div id="po-info"></div></div></div>
+<section class="card"><h3>Proudy fází</h3><div class="obsv" id="po-w"></div></section>
+<section class="card"><h3>Obvod statoru rozvinutý do přímky</h3><p>Nahoře drážky s okamžitými proudy. Šedé schody jsou skutečné magnetické napětí po obvodu, tlustá čára jeho základní vlna. Tenké barevné vlny jednotlivých fází stojí na místě a jen kmitají, jejich součet ale putuje.</p><div class="obsv" id="po-u"></div></section>
+<section class="card"><h3>Šest okamžiků jedné periody</h3><p>Klikněte na obrázek a zastavte čas v tomto okamžiku.</p><div class="po6" id="po-6"></div></section>
+<section class="card"><h3>Odvození</h3><p>Každá fáze sama dává stojící vlnu, která jen pulzuje: F<sub>a</sub> = F·cos ωt · cos ϑ. Podle vzorce cos x · cos y = ½[cos(x − y) + cos(x + y)] je to součet dvou polovičních vln, které běží proti sobě.</p><p class="peq">F<sub>a</sub> = ½F cos(ωt − ϑ) + ½F cos(ωt + ϑ)<br>F<sub>b</sub> = ½F cos(ωt − ϑ) + ½F cos(ωt + ϑ − 240°)<br>F<sub>c</sub> = ½F cos(ωt − ϑ) + ½F cos(ωt + ϑ + 240°)</p><p>První členy jsou ve fázi a sečtou se na <b>3/2·F·cos(ωt − ϑ)</b>: vlna stálé velikosti, jejíž vrchol je v místě ϑ = ωt. Druhé členy jsou posunuté o 240° a dají nulu. Platí to jen při souměrných proudech i vinutí. Jinak zbyde zpětná složka:</p><p class="peq">F(t) = F₊ e<sup>jωt</sup> + F₋ e<sup>−jωt</sup>, &nbsp; F₊ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> + φ<sub>k</sub>)</sup>, &nbsp; F₋ = ½ Σ I<sub>k</sub> e<sup>j(α<sub>k</sub> − φ<sub>k</sub>)</sup></p><p>Při p pólových dvojicích se za periodu posune vlna jen o dvě pólové rozteče, proto n<sub>s</sub> = 60·f/p.</p>
+${wAsk([['Co se fyzicky otáčí?', 'Nic hmotného. Otáčí se rozložení indukce: maximum proudu se přesouvá z jednoho pásu drážek na sousední a s ním i poloha pólů.'], ['Proč se pole obrátí přehozením dvou přívodů?', 'Změní se pořadí, ve kterém fáze dosahují maxima. Sečtou se druhé členy odvození a první se zruší.'], ['Proč se jednofázový motor sám nerozběhne, ale roztočený běží?', 'Obě protiběžná pole jsou stejná a v klidu dávají stejné opačné momenty. Po roztočení má rotor k souhlasnému poli malý skluz a k opačnému skoro 2, takže převáží první. Zkuste předvolbu Jedna fáze s klecí a tlačítko Roztočit rukou.'], ['Je výsledek 3/2 jen pro tři fáze?', 'Obecně m/2 pro m fází posunutých v prostoru i v čase o stejný úhel. Pro dvě fáze posunuté o 90° vyjde 1.'], ['Točí se eliptické pole rovnoměrně?', 'Ne. Vektor je v hlavní ose delší a pomalejší, ve vedlejší kratší a rychlejší: plocha opsaná za jednotku času je stálá. Moment proto kolísá s dvojnásobkem frekvence.'], ['Kam se točí pole 5. a 7. harmonické ze schodovitého průběhu?', 'Pátá proti základnímu rychlostí n_s/5, sedmá souhlasně n_s/7. Třetí se v souměrném trojfázovém vinutí vyruší.'], ['Dokáže klec dohnat pole?', 'Ne. Při stejné rychlosti by se v tyčích nic neindukovalo a moment by zmizel. Odlehčený rotor se jen přiblíží, zbylý skluz pokryje ztráty.']])}</section></div>`;
+  $('#po-6').innerHTML = [0, 60, 120, 180, 240, 300].map(a => `<button type="button" data-powt="${a}" aria-label="ωt = ${a}°">${poCut(a, { mini: 1 })[0]}<span>ωt = ${a}°</span></button>`).join('');
+  poDraw(1); poStart(); if (d3) g3Mount($('#po-3d'), g3Pole()); else g3Drop();
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-po3]'); if (b) { PO.d3 = b.dataset.po3 === '1'; renderPole($('#cards')); } });
-function poDraw() {
-  const f = $('#po-f'); if (!f) return;
-  const [svg, S] = poField(); f.innerHTML = svg; $('#po-w').innerHTML = poWave(S); $('#po-info').innerHTML = poInfo(S);
+function poDraw(all) {
+  const f = $('#po-f'); if (!f) return; const S = poState(PO.wt); if (!f.hidden && (all || seen(f))) setHTML(f, (PO.v === 'vec' ? poField() : poCut(PO.wt))[0]);
+  if (all || seen($('#po-w'))) setHTML($('#po-w'), poWave(S)); if (all || seen($('#po-u'))) setHTML($('#po-u'), poUnroll(S)); setHTML($('#po-info'), poInfo(S));
   const w = document.querySelector('[data-po="wt"]'); if (w && document.activeElement !== w) { w.value = Math.round(PO.wt % 360); $('#pov-wt').textContent = Math.round(PO.wt % 360) + ' °'; }
 }
 function poLoop(ts) {
   poRaf = 0; if (tab !== 'pole' || !$('#po-f')) { poLast = 0; return; }
-  const dt = poLast ? Math.min(0.05, (ts - poLast) / 1000) : 0; poLast = ts;
-  if (PO.play) { PO.wt = (PO.wt + PO.spd * dt) % 360; poDraw(); }
+  const dt = poLast ? Math.min(0.1, (ts - poLast) / 1000) : 0; poLast = ts;
+  if (PO.play) { PO.wt = (PO.wt + PO.spd * dt) % 360; poStep(dt); if (ts - (PO.td || 0) > 38) { PO.td = ts; poDraw(); } }
   poRaf = requestAnimationFrame(poLoop);
 }
 function poStart() { if (!poRaf) { poLast = 0; poRaf = requestAnimationFrame(poLoop); } }
+const poKeep = () => { const y = scrollY; renderPole($('#cards')); scrollTo(0, y); };
 document.addEventListener('click', e => {
   if (tab !== 'pole') return;
-  const b = e.target.closest('[data-pop]');
-  if (b) { const p = PO_PRE[b.dataset.pop]; Object.assign(PO, { I: [...p.I], ph: [...p.ph], geo: p.geo, pre: b.dataset.pop }); renderPole($('#cards')); return; }
+  const b = e.target.closest('[data-pop]'), s = e.target.closest('[data-pos]'), q = e.target.closest('[data-powt]');
+  if (b) { const p = PO_PRE[b.dataset.pop]; Object.assign(PO, { I: [...p.I], ph: [...p.ph], geo: p.geo, dc: !!p.dc, pre: b.dataset.pop }); poKeep(); return; }
+  if (s) { const [k, v] = s.dataset.pos.split(':'); PO[k] = k === 'p' ? +v : v; if (k === 'rt' || k === 'p') { PO.wr = 0; if (v === 'klec') PO.thr = 0; } poKeep(); return; }
+  if (q) { PO.wt = +q.dataset.powt; PO.play = false; if (PO.rt === 'ndl' || PO.rt === 'mag') { PO.thr = poFa(poState(PO.wt)) / PO.p; PO.wr = 0; } $('#po-go').textContent = '▶ Spustit'; poDraw(1); if (G3.v) { G3.v.dirty = true; g3Kick(); } document.querySelector('.pgrid').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (e.target.id === 'po-kick') { PO.wr = 0.85 * PO.spd * DEGR / PO.p; if (!PO.play) { PO.play = true; $('#po-go').textContent = '❚❚ Zastavit'; g3Kick(); } return; }
   if (e.target.id === 'po-go') { PO.play = !PO.play; g3Kick(); e.target.textContent = PO.play ? '❚❚ Zastavit' : '▶ Spustit'; }
 });
 document.addEventListener('input', e => {
   if (tab !== 'pole') return;
   const k = e.target.dataset && e.target.dataset.po; if (!k) return;
   const v = +e.target.value;
-  if (k === 'wt') { PO.wt = v; PO.play = false; const g = $('#po-go'); if (g) g.textContent = '▶ Spustit'; }
-  else if (k === 'spd') PO.spd = v;
+  if (k === 'wt') { PO.wt = v; PO.play = false; if (PO.rt === 'ndl' || PO.rt === 'mag') { PO.thr = poFa(poState(v)) / PO.p; PO.wr = 0; } const g = $('#po-go'); if (g) g.textContent = '▶ Spustit'; }
+  else if (k === 'spd') { PO.wr *= v / PO.spd; PO.spd = v; } else if (k === 'ld') PO.ld = v;
   else if (k[0] === 'I') { PO.I[+k[1]] = v; PO.pre = null; }
   else if (k[0] === 'p') { PO.ph[+k[1]] = v; PO.pre = null; }
   const o = document.getElementById('pov-' + k); if (o) o.textContent = fmt(v, +e.target.step < 1 ? 2 : 0) + (k === 'wt' || k[0] === 'p' ? ' °' : k === 'spd' ? ' °/s' : '');
-  if (!PO.pre) { document.querySelectorAll('[data-pop]').forEach(x => x.setAttribute('aria-pressed', 'false')); const t = $('#po-txt'); if (t) t.textContent = 'Vlastní nastavení: sledujte, jak se mění velikost zpětné složky F₋ a tvar dráhy.'; }
-  poDraw(); if (G3.v) { G3.v.dirty = true; g3Kick(); }
+  if (!PO.pre) { document.querySelectorAll('[data-pop]').forEach(x => x.setAttribute('aria-pressed', 'false')); const t = $('#po-txt'); if (t) t.textContent = 'Vlastní nastavení: sledujte, jak se mění velikost zpětné složky F₋ a tvar pole.'; }
+  poDraw(1); if (G3.v) { G3.v.dirty = true; g3Kick(); }
 });
-document.addEventListener('change', e => { if (tab !== 'pole') return; const k = e.target.dataset && e.target.dataset.poc; if (k) { PO[k] = e.target.checked; poDraw(); } });
+document.addEventListener('change', e => { if (tab !== 'pole') return; const k = e.target.dataset && e.target.dataset.poc; if (k) { PO[k] = e.target.checked; poDraw(1); } });
 
 /* ===== Volba počtu pólů: motor stejného výkonu, typické poměry katalogových řad ===== */
 /* poměry proti 2p = 4: magnetizační reaktance klesá (mmn se dělí na víc pólů), rozptyl a setrvačnost rostou */
